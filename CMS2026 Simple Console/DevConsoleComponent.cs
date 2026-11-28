@@ -1,4 +1,4 @@
-﻿using CMS2026SimpleConsole;
+using CMS2026SimpleConsole;
 using Il2Cpp;
 using Il2CppCMS.Player.Controller;
 using Il2CppCMS.Scenes.Loader;
@@ -990,7 +990,7 @@ namespace CMS2026SimpleConsole
                         if (_cmdParts.Length > 1) int.TryParse(_cmdParts[1], out moneyAdd);
                         var sgdmAdd = Il2CppCMS.Shared.SharedGameDataManager.Instance;
                         if (sgdmAdd == null) { AddLog("[addmoney] SharedGameDataManager not in scene."); break; }
-                        sgdmAdd.AddMoneyRpc(moneyAdd);
+                        Il2CppCMS.Shared.SharedGameDataManager.AddMoney(moneyAdd);
                         AddLog($"Added ${moneyAdd}. Balance: ${sgdmAdd.money}");
                         break;
 
@@ -998,7 +998,8 @@ namespace CMS2026SimpleConsole
                         if (_cmdParts.Length > 1 && int.TryParse(_cmdParts[1], out int moneySet))
                         {
                             var sgdm = Il2CppCMS.Shared.SharedGameDataManager.Instance;
-                            sgdm.AddMoneyRpc(moneySet - (int)sgdm.money);
+                            if (sgdm == null) { AddLog("[setmoney] SharedGameDataManager not in scene."); break; }
+                            Il2CppCMS.Shared.SharedGameDataManager.SetMoney(moneySet);
                             AddLog($"Money set to ${moneySet}. Balance: ${sgdm.money}");
                         }
                         else AddLog("Usage: setmoney <amount>");
@@ -1749,7 +1750,7 @@ namespace CMS2026SimpleConsole
 
             AddLog("Reloading garage scene...");
             if (SceneLoader.Instance != null)
-                SceneLoader.Instance.LoadScene("Garage");
+                SceneLoader.Instance.LoadScene("Garage", default);
             else
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
@@ -1849,12 +1850,13 @@ namespace CMS2026SimpleConsole
                     if (!string.IsNullOrEmpty(l.CarID) && l.CarID == targetCarId && l.CustomerCar)
                     { target = l; break; }
                 if (target == null) { AddLog($"[stealcustomercar] CarLoader not found"); return; }
-                int jobId = target.orderConnection;
-                target.SetCustomerCar(false, 0);
-                AddLog($"[stealcustomercar] SetCustomerCar OK → Customer={target.CustomerCar}");
-                var og = UnityEngine.Object.FindObjectOfType<Il2CppCMS.Core.OrderGenerator>();
+                int jobId = target.connectedOrderId;
+                target.CustomerCar = false;
+                target.connectedOrderId = 0;
+                AddLog($"[stealcustomercar] CustomerCar flag cleared → Customer={target.CustomerCar}");
+                var og = UnityEngine.Object.FindObjectOfType<Il2CppCMS.Core.Orders.OrderGenerator>();
                 if (og != null && jobId > 0)
-                    og.CancelJob(jobId, false);
+                    og.CancelOrder(jobId, false);
                 var gl = UnityEngine.Object.FindObjectOfType<Il2CppCMS.SceneLoaders.GarageLoader>();
                 if (gl != null) { gl.SaveState(); AddLog("[stealcustomercar] SaveState OK"); }
                 AddLog($"[stealcustomercar] Done! {targetCarId} is now yours. Use resetscene.");
@@ -1943,9 +1945,10 @@ namespace CMS2026SimpleConsole
                     if (!string.IsNullOrEmpty(l.CarID) && l.CarID == targetCarId && l.CustomerCar == targetIsCustomer)
                     { target = l; break; }
                 if (target == null) { AddLog($"[fixcar] CarLoader not found"); return; }
-                target.Dev_RepairAllBody();
-                typeof(Il2CppCMS.Core.Car.CarLoader).GetMethod("SetConditionAll")
-                    .Invoke(target, new object[] { 1f });
+                target.RepairAllBodyParts();
+                Il2CppCMS.Core.Car.CarLoaderExtension.SetRandomPartsConditions(target, 1f, 1f);
+                Il2CppCMS.Core.Car.CarLoaderExtension.SetInteriorCondition(target, 1f);
+                target.SetConditionOnDetails(1f);
                 target.ClearEnginePartsConditionCache();
                 var gl = UnityEngine.Object.FindObjectOfType<Il2CppCMS.SceneLoaders.GarageLoader>();
                 if (gl != null) gl.SaveState();

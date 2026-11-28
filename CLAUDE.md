@@ -1,0 +1,72 @@
+# CMS2026 Simple Console: instrukcja dla agenta
+
+Konsola deweloperska dla **Car Mechanic Simulator 2027** (Demo; Unity 6000.3, **IL2CPP**, MelonLoader 0.7.2, net6). F7 otwiera konsolę: komendy wbudowane (pieniądze, czas, teleporty, auta, inspekcja obiektów, foldery), historia, Tab, panel Mods i Config, **REPL C#** (Roslyn 4.4 w grze: `run`/`eval`, `runfile`, sam `plik.cs`), API dla innych modów (`ConsoleAPI`). Renderer UI Toolkit z fallbackiem IMGUI. Wersja **1.3.2**, publiczna na Nexusie, `MelonGame` już na 2027 (nazwa melona: `"CMS2027 Simple  Console"`, w logu prefiks `[CMS2027_Simple__Console]`).
+
+**Inne mody na niej stoją** (komendy, panel Mods, a GlideRail 0.2.0 odpala przez nią komendy keyframe'ów). Zasady kompatybilności niżej są w tym repo najważniejsze.
+
+- **Z użytkownikiem rozmawiaj po polsku.** Krótko i konkretnie.
+- **Teksty w konsoli, README, `apiReadme.md` i logi po angielsku.** Komentarze w kodzie w języku danego pliku. Dokumenty w `Docs/` po polsku.
+- **Nie zgaduj.** IL2CPP: zrzut gry ma tylko sygnatury. Komendy działające na grze (auta, pieniądze, czas) sprawdzaj w zrzucie i skryptem REPL.
+- **Nazwa "CMS2026" w typach i plikach zostaje:** namespace `CMS2026SimpleConsole`, DLL `CMS2026SimpleConsole.dll`, folder `Mods/CMS2026SimpleConsole/`. Mody szukają typów po pełnej nazwie (`CMS2026SimpleConsole.ConsoleAPI`). Nie zmieniać.
+
+## Gdzie co jest
+
+Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
+
+| Plik | KB | Co robi |
+|---|---|---|
+| `ConsolePlugin.cs` | 3 | `MelonMod`, `Version`, `ModDir`, `Config`, `ConsoleComponent` (statyczne, używane refleksją przez mody), wstrzyknięcie komponentu. |
+| `DevConsoleComponent.cs` | **102** | Serce: `HandleCommand` → `ExecuteCommand(string)` (wszystkie komendy wbudowane, `run`/`eval`/`runfile`, skrót `.cs`, komendy modów), historia, autocomplete, keybindy, config, teleporty. Czytaj zakresami. |
+| `UIToolkitConsoleRenderer.cs` | **94** | Renderer UI Toolkit: okno, log, panel Config, panel Mods, obrazki. Czytaj zakresami. |
+| `IMGUIConsoleRenderer.cs`, `IConsoleRenderer.cs` | 4, 0.5 | Fallback IMGUI i interfejs renderera (`IsVisible` itd.). |
+| `ReplEvaluator.cs` | 21 | REPL: szablon (`__Repl.Execute()` z ciałem skryptu), usingi, referencje (interop gry, MelonLoader, Roslyn, **wszystkie DLL z `Mods/`**), `RegisterNamespace`, helper `GpuPdh`. |
+| `ConsoleAPI.cs` | 5 | Publiczne API dla modów: `RegisterCommand`, `UnregisterCommand`, `IsRegistered`, `RegisterMod`, `Print`. |
+| `ModInfo.cs`, `ConfigManager.cs` | 7, 5 | Dane panelu Mods; plik `Mods/CMS2026SimpleConsole/CMS2026SimpleConsole.cfg`. |
+| `README.md`, `apiReadme.md` | | Dla graczy i moderów (po angielsku). |
+| `REPL_CONTEXT.md` | | Kontekst REPL dla AI. **Częściowo nieaktualny** (opisuje helpery `Box`, `IlCast`, `GetCarLoaders`, których w szablonie nie ma); aktualny opis: `Docs/Design/contract.md` i `GlideRail/Docs/Research/Repl.md`. |
+| `Docs/` | | Wiedza dla agenta: `Docs/Design/contract.md`, `Docs/BACKLOG.md`, `Docs/ZADANIE.md`, `Docs/Release.md`, `Docs/playtestGoals.md`, `Docs/History/`. |
+| `Scripts/_build_check.sh` | | Kompilacja w `%TEMP%` bez kopiowania DLL do gry. |
+| `Scripts/_check.sh` | | Sprawdza kompilację skryptu REPL w kopii szablonu (`bash Scripts/_check.sh Scripts/x.cs`). Usingi muszą się zgadzać z `ReplEvaluator.cs`. |
+
+**Nie czytaj i nie zmieniaj:** `bin/`, `obj/`, `.vs/`, `.git/`, `*.sln`, obrazów. Csproj tylko, gdy zadanie tego wymaga.
+
+**Folder moda w grze:** `…\Mods\CMS2026SimpleConsole\`: cfg, `tps.txt` (teleporty), obrazki, skrypty REPL użytkownika (względny `runfile` szuka tutaj; jest tam dużo prywatnych skryptów użytkownika, nie ruszać).
+
+### Wiedza wspólna (tylko odczyt, w repo GlideRail)
+
+- `C:\Users\usmat\source\repos\GlideRail\Docs\Research\Ecosystem.md`: gra, loader, mody użytkownika i ich stan w 2027.
+- `C:\Users\usmat\source\repos\GlideRail\Docs\Research\Repl.md`: jak agenci piszą skrypty REPL (harness `_check.sh`, pułapki).
+- `C:\Users\usmat\source\repos\GlideRail\GlideConsoleBridge.cs`: jak GlideRail woła konsolę (refleksja na prywatne `ExecuteCommand`).
+
+### Poza repo (tylko odczyt)
+
+`C:\Users\usmat\source\repos\cms2027assembly\` (zrzut gry), repo modów korzystających z konsoli (`GlideRail`, `NPCGarageHelper`, `CMS2026_OXL`, `_CMS2026_UITK_Framework`), folder gry `C:\Program Files (x86)\Steam\steamapps\common\Car Mechanic Simulator 2026 Demo\` (`Mods/`, `MelonLoader/Latest.log`, `…2027 Demo_Data\StreamingAssets\Cars`).
+
+## Twarde zasady (kompatybilność)
+
+1. **Publiczne API (`ConsoleAPI`) jest kontraktem.** Bez zmian sygnatur; nowe rzeczy tylko dodawane. Lista: `Docs/Design/contract.md`.
+2. **Elementy niepubliczne, których mody używają refleksją, też są kontraktem:** `ConsolePlugin.ConsoleComponent`, `Renderer.IsVisible`, prywatne `DevConsoleComponent.ExecuteCommand(string)` (GlideRail 0.2.0: komendy na keyframe'ach). Zmiana nazwy albo sygnatury = zepsuty GlideRail. Jeśli powstanie publiczne `ConsoleAPI.Execute(string)`, stare zostaje.
+3. **Szablon REPL jest kontraktem ze skryptami użytkowników:** usingi, `Print`/`Log`, ciało `Execute()`, referencje do DLL z `Mods/`. Usuwanie usinga albo zmiana szablonu łamie istniejące skrypty `.cs`.
+4. **Nazwy namespace, DLL, folderu moda bez zmian.** `MelonGame` 2027 zostaje.
+5. **Komendy:** małe litery, mody z prefiksem; komendy wbudowane bez zmiany nazw (używane w skryptach i na keyframe'ach GlideRail, np. `addtime`, `settime`, `timescale`).
+6. **Unity API tylko na głównym wątku** (handlery komend i REPL wołane z `Update`).
+7. **Wersja w jednym miejscu** (`ConsolePlugin.Version` + `MelonInfo`), zgodna z README i Nexusem.
+
+## Zasady kodu
+
+- Nowe wywołania i sygnatury w jednej linii; istniejącego formatowania nie przerabiaj. Target jak w csproj (net6.0; Roslyn 4.4 z NuGet do REPL).
+- Zmiany w rozmowie: zmieniona metoda w całości; kilka linii z 2 liniami kontekstu; >2 miejsca = cały plik. Przy pracy agentowej edytuj pliki i wypisz zmiany.
+- Pełne ścieżki plików. Bez myślników w zdaniach w README i opisie Nexusa.
+
+## Przebieg pracy
+
+1. Zadanie w `Docs/ZADANIE.md` (komenda `/zadanie`); pierwsza linia to słowa użytkownika. **Bez zadania nic nie implementuj.**
+2. Przed oddaniem: `bash Scripts/_build_check.sh`. Potem użytkownik buduje w VS (target `CopyToMods`, gra zamknięta).
+3. Test w grze; `Latest.log` grepem po `[CMS2027_Simple__Console]`. Zmiana zachowania = goal w `Docs/playtestGoals.md`.
+4. Zmiana czegoś z `contract.md` = wpis w `Docs/Release.md` z wpływem na mody.
+5. **Git:** nie commituj bez prośby. W repo bywają niezacommitowane zmiany użytkownika: nie nadpisuj ich i nie cofaj.
+6. Bez artefaktów. Brak dostępu do pliku = zapytaj.
+
+## Stan projektu
+
+Wersja **1.3.2**, działa w 2027 (log 2026-11-20: REPL 193 referencje OK, komendy modów, `runfile` ze ścieżką absolutną). Niezacommitowane zmiany użytkownika w `ConsolePlugin.cs` i `DevConsoleComponent.cs` (stan 2026-11-20) to port na 2027: `MelonGame`, wersja 1.3.0 → 1.3.2 i nowe API gry w komendach (lista zamienników: `Docs/History/log.md`; przydaje się przy porcie innych modów). Znalezione błędy i pomysły: `Docs/BACKLOG.md`.
