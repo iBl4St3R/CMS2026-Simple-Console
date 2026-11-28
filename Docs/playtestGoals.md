@@ -10,11 +10,6 @@
 
 Następny numer: **G9**
 
-## Poprawki 1.4.0 (2026-11-28)
-
-- **G7** Wpisz `carslocation`: otwiera się Explorer w `…\Car Mechanic Simulator 2027 Demo_Data\StreamingAssets\Cars`. UA:
-- **G8** Kliknij Copy Log i wklej do notatnika: linie bez `<color=…>`, np. `[12:09:27] [Config] Loaded 17 options …`. UA:
-
 ## Agent Bridge (1.4.0, 2026-11-28)
 
 - **G4** Panel Config, sekcja AGENT BRIDGE: przycisk OFF → (klik) CONFIRM → (klik) ON i odwrotnie OFF; znacznik w tytule znika po wyłączeniu, `agent_token.txt` usunięty. UA:

@@ -10,7 +10,7 @@
 
 ## Changelog 1.4.0 (do wklejenia na Nexus i GitHub, po angielsku)
 
-Testy w grze 2026-11-28: włączenie komendą, znacznik w tytule, `/status`, `/command`, `/eval`, `/log`, autostart po restarcie, praca z grą w tle (alt-tab). Niesprawdzone: G4 (przycisk w Config tam i z powrotem), G5 (wyłączenie przy zamknięciu gry).
+Testy w grze 2026-11-28: włączenie komendą, znacznik w tytule, `/status`, `/command`, `/eval`, `/log`, autostart po restarcie, praca z grą w tle (alt-tab), `carslocation` (folder 2027) i Copy Log bez tagów `<color>` (sprawdzone przez Bridge). Niesprawdzone: G4 (przycisk w Config tam i z powrotem), G5 (wyłączenie przy zamknięciu gry).
 
 ```
 v1.4.0
