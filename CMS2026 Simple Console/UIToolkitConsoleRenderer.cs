@@ -430,6 +430,52 @@ namespace CMS2026SimpleConsole
 
             _lblType.GetProperty("text").SetValue(lbl, "  CMS2026 Simple Console");
             AddChild(panel, lbl);
+            _titleLblPtr = Ptr(lbl);
+            _agentStateShown = -1;   // wymuś odświeżenie znacznika Agent Bridge
+        }
+
+        // ── Agent Bridge: znacznik w tytule i przycisk w panelu Config ───────────
+        private IntPtr _titleLblPtr = IntPtr.Zero;
+        private IntPtr _agentBtnPtr = IntPtr.Zero;
+        private int _agentStateShown = -1;
+
+        private void RefreshAgentBridgeUI()
+        {
+            int st = (int)AgentBridge.CurrentState;
+            if (st == _agentStateShown) return;
+            _agentStateShown = st;
+
+            if (_titleLblPtr != IntPtr.Zero)
+            {
+                var lbl = Activator.CreateInstance(_lblType, new object[] { _titleLblPtr });
+                _lblType.GetProperty("text").SetValue(lbl, AgentBridge.CurrentState == AgentBridge.BridgeState.On
+                    ? "  CMS2026 Simple Console      <color=#ffb040>●  AGENT LINK ON</color>"
+                    : "  CMS2026 Simple Console");
+            }
+
+            if (_agentBtnPtr != IntPtr.Zero)
+            {
+                var btn = Activator.CreateInstance(_btnType, new object[] { _agentBtnPtr });
+                var (text, col) = AgentBridge.CurrentState switch
+                {
+                    AgentBridge.BridgeState.On => ("ON", new Color(0.20f, 0.70f, 0.35f, 1f)),
+                    AgentBridge.BridgeState.PendingConfirm => ("CONFIRM", new Color(0.80f, 0.50f, 0.10f, 1f)),
+                    _ => ("OFF", new Color(0.50f, 0.15f, 0.15f, 1f))
+                };
+                _btnType.GetProperty("text").SetValue(btn, text);
+                SBg(Style(btn), col);
+            }
+        }
+
+        private void OnAgentBridgeButton()
+        {
+            string cmd = AgentBridge.CurrentState switch
+            {
+                AgentBridge.BridgeState.On => "agent_bridge off",
+                AgentBridge.BridgeState.PendingConfirm => "agent_bridge confirm",
+                _ => "agent_bridge on"
+            };
+            OnCommandSubmitted?.Invoke(cmd);
         }
 
         private void BuildLogArea(object panel)
@@ -722,6 +768,30 @@ namespace CMS2026SimpleConsole
 
             // Lock game input standalone
             CfgKeybindRow(content, "Lock input (standalone)", "standalone_lock_key", ref y);
+
+            CfgDivider(content, y, new Color(0.20f, 0.30f, 0.55f, 0.5f));
+            y += 14f;
+
+            // ── AGENT BRIDGE ────────────────────────────────────────────────────
+            CfgSectionLabel(content, "AGENT BRIDGE", y);
+            y += 22f;
+
+            var agentBtn = MakeButtonWithPtr(content, "OFF",
+                PanelW - Pad * 2 - 130f, y, 124f, 24f,
+                new Color(0.50f, 0.15f, 0.15f, 1f),
+                OnAgentBridgeButton);
+            _agentBtnPtr = Ptr(agentBtn);
+            _agentStateShown = -1;
+            CfgLabel(content, "Local control port for AI agents  (127.0.0.1 only)",
+                Pad * 2, y + 3f, PanelW - 180f, 20f,
+                new Color(0.82f, 0.85f, 0.92f, 1f));
+            y += 30f;
+            CfgLabel(content, "⚠  While on, any program on this PC with the token can run commands", Pad * 2, y, PanelW - Pad * 6, 18f, new Color(0.85f, 0.60f, 0.30f, 1f));
+            y += 18f;
+            CfgLabel(content, "    and C# code in your game. Click twice: OFF → CONFIRM → ON.", Pad * 2, y, PanelW - Pad * 6, 18f, new Color(0.85f, 0.60f, 0.30f, 1f));
+            y += 26f;
+
+            CfgToggleRow(content, "Turn Agent Bridge off when the game closes", "agent_bridge_off_on_exit", ref y);
 
             CfgDivider(content, y, new Color(0.20f, 0.30f, 0.55f, 0.5f));
             y += 14f;
@@ -1391,6 +1461,7 @@ namespace CMS2026SimpleConsole
         public void OnUpdate()
         {
             if (!_initialized || !_visible) return;
+            RefreshAgentBridgeUI();
             HandleScroll();
             HandleDrag();
             UpdateSoftCursor();
@@ -1550,6 +1621,8 @@ namespace CMS2026SimpleConsole
             _panelHeightValuePtr = IntPtr.Zero;
             _configBtnPtr = IntPtr.Zero;
             _lockBtnPtr = IntPtr.Zero;
+            _titleLblPtr = IntPtr.Zero;
+            _agentBtnPtr = IntPtr.Zero;
             _logViewportPtr = IntPtr.Zero;
             _configPanelPtr = IntPtr.Zero;
             _configContentPtr = IntPtr.Zero;

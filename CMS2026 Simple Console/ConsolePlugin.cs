@@ -8,7 +8,7 @@ using System.Runtime.Loader;
 using UnityEngine;
 
 [assembly: MelonInfo(typeof(CMS2026SimpleConsole.ConsolePlugin),
-    "CMS2027 Simple  Console", "1.3.2", "Blaster")]
+    "CMS2027 Simple  Console", "1.4.0", "Blaster")]
 [assembly: MelonGame("Red Dot Games", "Car Mechanic Simulator 2027 Demo")]
 [assembly: MelonGame("Red Dot Games", "Car Mechanic Simulator 2027")]
 
@@ -16,7 +16,7 @@ namespace CMS2026SimpleConsole
 {
     public class ConsolePlugin : MelonMod
     {
-        public const string Version = "1.3.2";
+        public const string Version = "1.4.0";
 
         public static string ModDir { get; private set; }
         public static MelonLogger.Instance Log => Melon<ConsolePlugin>.Logger;
@@ -66,6 +66,12 @@ namespace CMS2026SimpleConsole
                 return Assembly.Load(File.ReadAllBytes(path));
             }
             return null;
+        }
+
+        // Agent Bridge: zamknij port i usuń token przy wyjściu z gry
+        public override void OnApplicationQuit()
+        {
+            try { ConsoleComponent?.OnGameQuit(); } catch { }
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)

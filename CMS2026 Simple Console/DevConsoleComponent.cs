@@ -74,7 +74,7 @@ namespace CMS2026SimpleConsole
     "showgaragecars", "showparkingcars",
     "storecarinparking", "unstorecarfromparking",
     "find", "inspectobj", "dumpobj", "scenes",
-    "run", "eval", "runfile"
+    "run", "eval", "runfile", "agent_bridge"
 };
 
         // ── Autocomplete cycling ───────────────────────────────────────────────
@@ -98,6 +98,14 @@ namespace CMS2026SimpleConsole
 
         [HideFromIl2Cpp]
         public IConsoleRenderer Renderer => _renderer;
+
+        // ── Agent Bridge (lokalny port dla agenta AI, domyślnie wyłączony) ──────
+        private AgentBridge _bridge;
+        private bool _agentActive = false;          // true w trakcie żądania agenta
+        private float _agentPendingUntil = 0f;      // okno na 'agent_bridge confirm'
+        private float _nextAgentStatusAt = 0f;
+        private Il2CppCMS.Core.TimeManagement.TimeManager _agentTimeManager;
+        private bool _prevRunInBackground = false;
 
         // ── Lifecycle ─────────────────────────────────────────────────────────────
         private void Awake()
@@ -174,6 +182,8 @@ namespace CMS2026SimpleConsole
 
             LoadTeleports();
 
+            InitAgentBridge();
+
             ShowStartupPrompt(_hadStartupIssue);
         }
 
@@ -202,6 +212,9 @@ namespace CMS2026SimpleConsole
 
         private void Update()
         {
+            // ── Agent Bridge — przed wszystkim, żeby działał też przy key-bindingu ──
+            PumpAgentBridge();
+
             // ── Key-binding capture — blokuje resztę Update ───────────────────
             if (_waitingForKey)
             {
@@ -549,6 +562,7 @@ namespace CMS2026SimpleConsole
         private void OnDestroy()
         {
             ConsolePlugin.ConsoleComponent = null;
+            ShutdownAgentBridge();
             if (_inputLocked) SetGameInputEnabled(true);
 
             if (_cursorRequested)   
@@ -893,6 +907,7 @@ namespace CMS2026SimpleConsole
             "[TP]" => "#c8a870",
             "[savetp]" => "#c8a870",
             "[tp]" => "#c8a870",
+            "[AGENT]" => "#e0a040",
             _ => null
         };
 
@@ -912,6 +927,7 @@ namespace CMS2026SimpleConsole
             if (_logLines.Count > MaxLogLines) _logLines.RemoveAt(0);
 
             _renderer?.AddLine(entry);
+            _bridge?.OnLogLine(line);
             ConsolePlugin.Log.Msg(line);   // MelonLoader dostaje czysty string
         }
 
@@ -919,9 +935,9 @@ namespace CMS2026SimpleConsole
         private void ExecuteCommand(string raw)
         {
             HardResetAc();
-            AddLog("> " + raw);
+            AddLog((_agentActive ? "[AGENT] > " : "> ") + raw);
 
-            if (_history.Count == 0 || _history[_history.Count - 1] != raw)
+            if (!_agentActive && (_history.Count == 0 || _history[_history.Count - 1] != raw))
             {
                 _history.Add(raw);
                 if (_history.Count > MaxHistory)
@@ -1101,6 +1117,7 @@ namespace CMS2026SimpleConsole
                         AddLog("  inspectobj              – inspect object under crosshair");
                         AddLog("  dumpobj                 – copy object hierarchy to clipboard");
                         AddLog("  scenes                  – list loaded scenes");
+                        AddLog("  agent_bridge [on|off]   – local control port for AI agents (see README)");
                         break;
 
                     case "showgaragecars": CmdShowGarageCars(); break;
@@ -1151,10 +1168,9 @@ namespace CMS2026SimpleConsole
                         break;
 
                     case "carslocation":
+                        // <gra>\<nazwa exe>_Data\StreamingAssets\Cars (2026/2027, demo/pełna)
                         OpenExplorerFolder(
-                            Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
-                                "Car Mechanic Simulator 2026 Demo_Data",
-                                "StreamingAssets", "Cars"), "Cars");
+                            Path.Combine(Application.streamingAssetsPath, "Cars").Replace('/', '\\'), "Cars");
                         break;
 
 
@@ -1229,6 +1245,10 @@ namespace CMS2026SimpleConsole
                         else AddLog("Usage: addtime <hours>  (e.g. addtime 2  or  addtime -1)");
                         break;
 
+                    case "agent_bridge":
+                        CmdAgentBridge(_cmdParts.Length > 1 ? _cmdParts[1].ToLowerInvariant() : "status");
+                        break;
+
 
                     default:
                         // ── .cs shortcut — wpisanie nazwy pliku uruchamia runfile ──────
@@ -1273,12 +1293,222 @@ namespace CMS2026SimpleConsole
             }
         }
 
+        // ── Agent Bridge ──────────────────────────────────────────────────────────
+        private string AgentTokenPath => Path.Combine(_config?.ConfigFolderPath ?? DumpDir, AgentBridge.TokenFileName);
+        private int AgentPort => int.TryParse(_config?.GetString("agent_bridge_port", "7891"), out int p) && p > 1024 && p < 65536 ? p : 7891;
+
+        [HideFromIl2Cpp]
+        private void InitAgentBridge()
+        {
+            // Stary token po crashu gry: port jest zamknięty, plik nie powinien zostać
+            try { if (File.Exists(AgentTokenPath)) File.Delete(AgentTokenPath); } catch { }
+
+            if (_config.GetBool("agent_bridge_enabled", false))
+            {
+                AddLog("[AGENT] agent_bridge_enabled = true in config, starting Agent Bridge.");
+                StartAgentBridge();
+            }
+        }
+
+        [HideFromIl2Cpp]
+        private void CmdAgentBridge(string arg)
+        {
+            switch (arg)
+            {
+                case "on":
+                    if (_bridge != null && _bridge.IsRunning) { AddLog($"[AGENT] Already on (127.0.0.1:{_bridge.Port})."); break; }
+                    AddLog("[AGENT] <color=#e0a040>WARNING:</color> " + AgentBridge.WarningText);
+                    AddLog("[AGENT] Type 'agent_bridge confirm' within 60 s to turn it on.");
+                    _agentPendingUntil = Time.realtimeSinceStartup + 60f;
+                    AgentBridge.CurrentState = AgentBridge.BridgeState.PendingConfirm;
+                    break;
+
+                case "confirm":
+                    if (_bridge != null && _bridge.IsRunning) { AddLog("[AGENT] Already on."); break; }
+                    if (AgentBridge.CurrentState != AgentBridge.BridgeState.PendingConfirm || Time.realtimeSinceStartup > _agentPendingUntil)
+                    {
+                        AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+                        AddLog("[AGENT] Nothing to confirm. Type 'agent_bridge on' first.");
+                        break;
+                    }
+                    if (StartAgentBridge()) _config.SetBool("agent_bridge_enabled", true);
+                    break;
+
+                case "off":
+                    if (_bridge == null || !_bridge.IsRunning)
+                    {
+                        AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+                        AddLog("[AGENT] Agent Bridge is off.");
+                        break;
+                    }
+                    StopAgentBridge();
+                    _config.SetBool("agent_bridge_enabled", false);
+                    break;
+
+                case "status":
+                    if (_bridge != null && _bridge.IsRunning)
+                    {
+                        AddLog($"[AGENT] ON  http://127.0.0.1:{_bridge.Port}/  token file: {_bridge.TokenPath}");
+                        AddLog($"[AGENT] Turns off when the game closes: {_config.GetBool("agent_bridge_off_on_exit", true)}");
+                    }
+                    else AddLog("[AGENT] OFF. 'agent_bridge on' starts a local control port for AI agents.");
+                    break;
+
+                default:
+                    AddLog("Usage: agent_bridge [on|confirm|off|status]");
+                    break;
+            }
+        }
+
+        [HideFromIl2Cpp]
+        private bool StartAgentBridge()
+        {
+            _bridge = new AgentBridge(AgentPort, AgentTokenPath, AddLog);
+            if (!_bridge.Start())
+            {
+                _bridge = null;
+                AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+                return false;
+            }
+
+            // Agent pracuje, gdy gra nie ma fokusu (gracz jest w terminalu)
+            _prevRunInBackground = Application.runInBackground;
+            Application.runInBackground = true;
+
+            AgentBridge.CurrentState = AgentBridge.BridgeState.On;
+            _nextAgentStatusAt = 0f;
+            AddLog($"[AGENT] <color=#e0a040>AGENT LINK ON</color>  http://127.0.0.1:{_bridge.Port}/  (token: {_bridge.TokenPath})");
+            AddLog("[AGENT] " + AgentBridge.WarningText);
+            return true;
+        }
+
+        [HideFromIl2Cpp]
+        private void StopAgentBridge()
+        {
+            if (_bridge == null) return;
+            _bridge.Stop();
+            _bridge = null;
+            Application.runInBackground = _prevRunInBackground;
+            AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+            AddLog("[AGENT] Agent Bridge off. Token deleted.");
+        }
+
+        [HideFromIl2Cpp]
+        private void ShutdownAgentBridge()
+        {
+            if (_bridge != null)
+            {
+                _bridge.Stop();
+                _bridge = null;
+                AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+            }
+            if (_config != null && _config.GetBool("agent_bridge_off_on_exit", true) && _config.GetBool("agent_bridge_enabled", false))
+                _config.SetBool("agent_bridge_enabled", false);
+        }
+
+        /// <summary>Wywoływane przez ConsolePlugin.OnApplicationQuit.</summary>
+        [HideFromIl2Cpp]
+        internal void OnGameQuit() => ShutdownAgentBridge();
+
+        [HideFromIl2Cpp]
+        private void PumpAgentBridge()
+        {
+            if (AgentBridge.CurrentState == AgentBridge.BridgeState.PendingConfirm && Time.realtimeSinceStartup > _agentPendingUntil)
+                AgentBridge.CurrentState = AgentBridge.BridgeState.Off;
+
+            if (_bridge == null || !_bridge.IsRunning) return;
+
+            if (Time.realtimeSinceStartup >= _nextAgentStatusAt)
+            {
+                _nextAgentStatusAt = Time.realtimeSinceStartup + 0.5f;
+                try { _bridge.SetStatus(BuildAgentStatusJson()); }
+                catch (Exception ex) { _bridge.SetStatus("{\"statusError\":" + AgentBridge.JsonStr(ex.Message) + "}"); }
+            }
+
+            _bridge.Pump(RunAgentJob);
+        }
+
+        [HideFromIl2Cpp]
+        private void RunAgentJob(string kind, string body)
+        {
+            _agentActive = true;
+            try
+            {
+                if (kind == "command")
+                {
+                    // Kilka linii = kilka komend po kolei, jak wpisane ręcznie
+                    foreach (string line in body.Replace("\r", "").Split('\n'))
+                    {
+                        string l = line.Trim();
+                        if (l.Length == 0 || l.StartsWith("__")) continue;   // bez wewnętrznych komend UI
+                        ExecuteCommand(l);
+                    }
+                }
+                else if (kind == "eval")
+                {
+                    string[] codeLines = body.Trim().Split('\n');
+                    string firstLine = codeLines[0].Trim();
+                    if (firstLine.Length > 80) firstLine = firstLine.Substring(0, 80) + "...";
+                    AddLog($"[AGENT] eval: {firstLine}" + (codeLines.Length > 1 ? $"  (+{codeLines.Length - 1} lines)" : ""));
+                    if (_repl == null)
+                    {
+                        AddLog("[REPL] REPL is not active.");
+                        AddLog("[REPL] Enable 'repl_enabled' in Config panel and restart.");
+                    }
+                    else _repl.Evaluate(body);
+                }
+            }
+            finally { _agentActive = false; }
+        }
+
+        [HideFromIl2Cpp]
+        private string BuildAgentStatusJson()
+        {
+            var sb = new StringBuilder();
+            sb.Append("{\"console\":").Append(AgentBridge.JsonStr(ConsolePlugin.Version));
+            sb.Append(",\"scene\":").Append(AgentBridge.JsonStr(SceneManager.GetActiveScene().name));
+
+            var scenes = new List<string>();
+            for (int i = 0; i < SceneManager.sceneCount; i++) scenes.Add(SceneManager.GetSceneAt(i).name);
+            sb.Append(",\"scenes\":"); AgentBridge.AppendArray(sb, scenes);
+
+            sb.Append(",\"gameMode\":").Append(AgentBridge.JsonStr(GetCurrentGameMode()));
+
+            if (_agentTimeManager == null)
+                _agentTimeManager = UnityEngine.Object.FindObjectOfType<Il2CppCMS.Core.TimeManagement.TimeManager>();
+            bool inGame = _agentTimeManager != null;
+            sb.Append(",\"inGame\":").Append(inGame ? "true" : "false");
+            if (inGame)
+            {
+                sb.Append(",\"gameTime\":").Append(AgentBridge.JsonStr($"{_agentTimeManager.GetCurrentHour():D2}:{_agentTimeManager.GetCurrentMinute():D2}"));
+                sb.Append(",\"gameDay\":").Append(_agentTimeManager.GetCurrentDay());
+            }
+            sb.Append(",\"timeScale\":").Append(Time.timeScale.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            sb.Append(",\"replReady\":").Append(_repl != null ? "true" : "false");
+            sb.Append(",\"consoleVisible\":").Append(_renderer != null && _renderer.IsVisible ? "true" : "false");
+            sb.Append(",\"frame\":").Append(Time.frameCount);
+            sb.Append(",\"logCursor\":").Append(_bridge?.LogCursor ?? 0);
+
+            sb.Append(",\"mods\":[");
+            bool first = true;
+            foreach (var m in ModRegistry.GetAll())
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                sb.Append("{\"name\":").Append(AgentBridge.JsonStr(m.Name));
+                sb.Append(",\"version\":").Append(AgentBridge.JsonStr(m.Version));
+                sb.Append(",\"loaded\":").Append(m.IsLoaded ? "true" : "false").Append('}');
+            }
+            sb.Append("]}");
+            return sb.ToString();
+        }
+
         // ── Helpers ───────────────────────────────────────────────────────────────
         private void CopyToClipboard()
         {
             if (_logLines.Count == 0) { AddLog("No logs."); return; }
             var sb = new StringBuilder();
-            foreach (var l in _logLines) sb.AppendLine(l);
+            foreach (var l in _logLines) sb.AppendLine(AgentBridge.StripRichText(l));   // bez tagów <color>
             GUIUtility.systemCopyBuffer = sb.ToString();
             AddLog("Log copied to clipboard.");
         }

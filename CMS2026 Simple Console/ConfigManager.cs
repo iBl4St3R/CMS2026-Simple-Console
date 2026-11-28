@@ -26,6 +26,9 @@ namespace CMS2026SimpleConsole
             { "panel_width",           "660"   },
             { "panel_height",          "500"   },
             { "console_opacity",       "0.93"  },
+            { "agent_bridge_enabled",     "false" },
+            { "agent_bridge_port",        "7891"  },
+            { "agent_bridge_off_on_exit", "true"  },
         };
 
         public ConfigManager(string modDir, Action<string> log)

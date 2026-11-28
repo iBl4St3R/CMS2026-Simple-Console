@@ -35,3 +35,7 @@ Brak publicznego "wykonaj komendę" to główny powód refleksji na prywatną me
 ## Komendy wbudowane, na których stoją skrypty i ścieżki GlideRail
 
 `addtime`, `settime`, `timescale`, `addmoney`, `setmoney`, `tp`, `savetp`, `resetscene`, `removedemowalls`, `run`/`eval`, `runfile`. Zmiana nazwy albo składni łamie zapisane ścieżki GlideRail z komendami na keyframe'ach.
+
+## Agent Bridge (od 1.4.0, kontrakt z agentami i `Scripts/game.sh` w repo modów)
+
+Port `127.0.0.1:7891`, nagłówek `X-Agent-Token`, plik `Mods/CMS2026SimpleConsole/agent_token.txt`, endpointy `/status`, `/command`, `/eval`, `/log?since=N` i kształt JSON (`ok`, `output`, `errors`, `ms`, `logCursor`; `/log`: `from`, `next`, `end`, `truncated`, `lines`). Pola tylko dodawać. Komenda `agent_bridge on|confirm|off|status`. Opis: `Docs/Design/agentBridge.md`.

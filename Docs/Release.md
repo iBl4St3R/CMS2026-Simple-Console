@@ -4,7 +4,40 @@
 
 ## Historia wydań
 
+**1.4.0** (w przygotowaniu, 2026-11-28): Agent Bridge etap 1 (`Docs/Design/agentBridge.md`): komenda `agent_bridge`, port HTTP `127.0.0.1:7891` (`/status`, `/command`, `/eval`, `/log`), klucze cfg `agent_bridge_*`, sekcja w panelu Config, znacznik `AGENT LINK ON`; błędy kompilacji REPL z `[script line N]`. **Wpływ na mody: brak** (API, refleksja, szablon REPL, nazwy komend bez zmian; `ExecuteCommand(string)` ma tę samą sygnaturę). Nowe: komenda wbudowana `agent_bridge`, plik `agent_token.txt` w folderze moda (nie pakować). README: badge 1.4.0, sekcja Agent Bridge.
+
 **1.3.2** (port na 2027: `MelonGame` 2027, nowe API pieniędzy, scen, zamówień i stanu auta w komendach; niezacommitowane 2026-11-20). **1.3.1**: poprawka kursora i przełączania menu (commit `a46bf49`). Wcześniej: `RegisterNamespace` i auto-print wyrażeń w REPL (commit `d1ce7e1`).
+
+## Changelog 1.4.0 (do wklejenia na Nexus i GitHub, po angielsku)
+
+Testy w grze 2026-11-28: włączenie komendą, znacznik w tytule, `/status`, `/command`, `/eval`, `/log`, autostart po restarcie, praca z grą w tle (alt-tab). Niesprawdzone: G4 (przycisk w Config tam i z powrotem), G5 (wyłączenie przy zamknięciu gry).
+
+```
+v1.4.0
+New: Agent Bridge (optional, OFF by default)
+* Lets an AI coding agent on your PC (for example Claude Code) send console commands and C# REPL scripts to the running game and get the result back. Made for modders who test mods with an AI agent, so you no longer have to type every test command yourself.
+* Turn on with "agent_bridge on" and then "agent_bridge confirm", or with the Agent Bridge button in the Config panel (click twice: OFF, CONFIRM, ON). Turn off with "agent_bridge off".
+* Local only: listens on 127.0.0.1:7891, never on your network. A new random access token is created in Mods/CMS2026SimpleConsole/agent_token.txt each time it starts and is deleted when it stops.
+* The console title shows "AGENT LINK ON" while it is on, and every agent action is printed in the log with the [AGENT] tag.
+* By default it turns itself off when the game closes. Set "Turn Agent Bridge off when the game closes" to OFF in the Config panel to keep it on between game starts.
+* While it is on, the game keeps running when it is in the background (alt tab), so the agent can work while you are in another window.
+* Endpoints: GET /status, POST /command, POST /eval, GET /log. See README for details.
+Improved
+* REPL compile errors now also show the line number in your script ([script line N]).
+* "Copy Log" now copies plain text without color tags.
+* REPL_CONTEXT.md (REPL guide for AI assistants) updated to the current script template.
+Fixed
+* "carslocation" opens the Cars folder of CMS 2027 (it looked for the old 2026 folder).
+Compatibility
+* No changes to the mod API, the REPL template or command names. Existing mods and scripts work as before.
+```
+
+**Uwaga dla graczy (np. na stronę Nexusa, sekcja FAQ):**
+
+```
+What is Agent Bridge?
+A developer option for modders who work with an AI coding assistant. If you only play the game, you do not need it: leave it OFF (the default). While it is on, any program on this computer that has the access token can run commands and C# code in your game, so turn it off when you are done.
+```
 
 ## Checklista wydania
 
@@ -17,4 +50,4 @@
 
 ## Sprawdzić przed wydaniem (tymczasowe rzeczy w kodzie)
 
-(pusto)
+- 1.4.0: w paczce `CMS2026SimpleConsole.cfg` (jeśli jest) musi mieć `agent_bridge_enabled = false`; bez `agent_token.txt`.

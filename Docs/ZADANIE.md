@@ -1,4 +1,6 @@
-[ tu wpisz swoimi słowami, co robimy. do tego czasu agent niczego nie implementuje ]
+dobra przygotujemy nastepne wydanie ale przedtem trzeba zrobic feature ktory jest gdzies opisany chodzi o wystawienie gry dla agenta podczas runtime masz to gdzeis opisane w dokumentach
+
+Decyzje (2026-11-28): Agent Bridge wg `Docs/SimpleConsole_agentBridge.md`, **etap 1** (`/status`, `/command`, `/eval`, `/log`, token, ostrzeżenie, domyślnie wyłączony), w publicznej wersji, port 7891, komenda `agent_bridge on/off`, wydanie **1.4.0**.
 
 ## Dla agenta: zanim zaczniesz (przygotowane 2026-11-20)
 
@@ -15,4 +17,4 @@ Przeczytaj: `CLAUDE.md`, `Docs/Design/contract.md` (API, refleksja modów, szabl
 
 ## Wynik
 
-(pusto)
+2026-11-28: Agent Bridge etap 1 zaimplementowany (opis: `Docs/Design/agentBridge.md`), wersja 1.4.0, `_build_check.sh` OK, serwer przetestowany poza grą harnessem + curl. Do zrobienia: build w VS i goale G1–G5 w `Docs/playtestGoals.md`.

@@ -381,6 +381,11 @@ public static class __Repl
 
         public void Evaluate(string userCode)
         {
+            // Puste linie ucięte przez Trim(), potrzebne do numeru linii skryptu w błędach
+            int leadingLines = 0;
+            for (int i = 0; i < userCode.Length && char.IsWhiteSpace(userCode[i]); i++)
+                if (userCode[i] == '\n') leadingLines++;
+
             string processedCode = userCode.Trim();
 
             if (processedCode.EndsWith(";"))
@@ -442,10 +447,18 @@ public static class __Repl
 
             if (!emitResult.Success)
             {
+                // Linia, w której zaczyna się ciało Execute() w szablonie (0-based)
+                string tpl = GetTemplate();
+                int bodyLine = tpl.Substring(0, Math.Max(0, tpl.IndexOf("{0}"))).Count(c => c == '\n');
+                bool wrapped = isSingleExpr;
+
                 foreach (var d in emitResult.Diagnostics
                     .Where(d => d.Severity == DiagnosticSeverity.Error))
                 {
-                    _log($"[REPL] Compile error: {d.GetMessage()}  ({d.Location.GetLineSpan()})");
+                    var span = d.Location.GetLineSpan();
+                    int scriptLine = wrapped ? 1 : span.StartLinePosition.Line - bodyLine + 1 + leadingLines;
+                    string where = scriptLine >= 1 && span.StartLinePosition.Line >= bodyLine ? $"  [script line {scriptLine}]" : "";
+                    _log($"[REPL] Compile error: {d.GetMessage()}  ({span}){where}");
                 }
                 return;
             }

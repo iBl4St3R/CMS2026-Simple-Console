@@ -1,5 +1,7 @@
 # CMS2026 Simple Console: instrukcja dla agenta
 
+> **Agent z innego repo, który chce testować swój mod w działającej grze:** przeczytaj tylko `Docs/AgentBridge_ForAgents.md` (Agent Bridge: komendy i skrypty REPL do gry przez `Scripts/game.sh`). Reszta tego pliku dotyczy pracy nad samą konsolą.
+
 Konsola deweloperska dla **Car Mechanic Simulator 2027** (Demo; Unity 6000.3, **IL2CPP**, MelonLoader 0.7.2, net6). F7 otwiera konsolę: komendy wbudowane (pieniądze, czas, teleporty, auta, inspekcja obiektów, foldery), historia, Tab, panel Mods i Config, **REPL C#** (Roslyn 4.4 w grze: `run`/`eval`, `runfile`, sam `plik.cs`), API dla innych modów (`ConsoleAPI`). Renderer UI Toolkit z fallbackiem IMGUI. Wersja **1.3.2**, publiczna na Nexusie, `MelonGame` już na 2027 (nazwa melona: `"CMS2027 Simple  Console"`, w logu prefiks `[CMS2027_Simple__Console]`).
 
 **Inne mody na niej stoją** (komendy, panel Mods, a GlideRail 0.2.0 odpala przez nią komendy keyframe'ów). Zasady kompatybilności niżej są w tym repo najważniejsze.
@@ -20,12 +22,14 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 | `UIToolkitConsoleRenderer.cs` | **94** | Renderer UI Toolkit: okno, log, panel Config, panel Mods, obrazki. Czytaj zakresami. |
 | `IMGUIConsoleRenderer.cs`, `IConsoleRenderer.cs` | 4, 0.5 | Fallback IMGUI i interfejs renderera (`IsVisible` itd.). |
 | `ReplEvaluator.cs` | 21 | REPL: szablon (`__Repl.Execute()` z ciałem skryptu), usingi, referencje (interop gry, MelonLoader, Roslyn, **wszystkie DLL z `Mods/`**), `RegisterNamespace`, helper `GpuPdh`. |
+| `AgentBridge.cs` | 15 | Agent Bridge (od 1.4.0): port HTTP `127.0.0.1:7891` z tokenem dla agenta AI (`/status`, `/command`, `/eval`, `/log`); wykonanie na głównym wątku przez `PumpAgentBridge` w `Update`. Opis: `Docs/Design/agentBridge.md`. |
 | `ConsoleAPI.cs` | 5 | Publiczne API dla modów: `RegisterCommand`, `UnregisterCommand`, `IsRegistered`, `RegisterMod`, `Print`. |
 | `ModInfo.cs`, `ConfigManager.cs` | 7, 5 | Dane panelu Mods; plik `Mods/CMS2026SimpleConsole/CMS2026SimpleConsole.cfg`. |
 | `README.md`, `apiReadme.md` | | Dla graczy i moderów (po angielsku). |
-| `REPL_CONTEXT.md` | | Kontekst REPL dla AI. **Częściowo nieaktualny** (opisuje helpery `Box`, `IlCast`, `GetCarLoaders`, których w szablonie nie ma); aktualny opis: `Docs/Design/contract.md` i `GlideRail/Docs/Research/Repl.md`. |
+| `REPL_CONTEXT.md` | | Kontekst REPL dla AI (szablon, usingi, referencje, wzorce sprawdzone w grze 2026-11-28). Zmiana szablonu w `ReplEvaluator.cs` = aktualizacja tego pliku. |
 | `Docs/` | | Wiedza dla agenta: `Docs/Design/contract.md`, `Docs/BACKLOG.md`, `Docs/ZADANIE.md`, `Docs/Release.md`, `Docs/playtestGoals.md`, `Docs/History/`. |
 | `Scripts/_build_check.sh` | | Kompilacja w `%TEMP%` bez kopiowania DLL do gry. |
+| `Scripts/game.sh` | | Agent Bridge z Basha: `status`, `cmd "<linia>"`, `eval plik.cs`, `evals '<kod>'`, `log [since]`. |
 | `Scripts/_check.sh` | | Sprawdza kompilację skryptu REPL w kopii szablonu (`bash Scripts/_check.sh Scripts/x.cs`). Usingi muszą się zgadzać z `ReplEvaluator.cs`. |
 
 **Nie czytaj i nie zmieniaj:** `bin/`, `obj/`, `.vs/`, `.git/`, `*.sln`, obrazów. Csproj tylko, gdy zadanie tego wymaga.
@@ -62,7 +66,7 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 
 1. Zadanie w `Docs/ZADANIE.md` (komenda `/zadanie`); pierwsza linia to słowa użytkownika. **Bez zadania nic nie implementuj.**
 2. Przed oddaniem: `bash Scripts/_build_check.sh`. Potem użytkownik buduje w VS (target `CopyToMods`, gra zamknięta).
-3. Test w grze; `Latest.log` grepem po `[CMS2027_Simple__Console]`. Zmiana zachowania = goal w `Docs/playtestGoals.md`.
+3. Test w grze; `Latest.log` grepem po `[CMS2027_Simple__Console]`. Jeśli `bash Scripts/game.sh status` odpowiada (Agent Bridge włączony), testuj sam komendami i skryptami; jeśli nie, poproś o `agent_bridge on` + `agent_bridge confirm`. Zmiana zachowania = goal w `Docs/playtestGoals.md`.
 4. Zmiana czegoś z `contract.md` = wpis w `Docs/Release.md` z wpływem na mody.
 5. **Git:** nie commituj bez prośby. W repo bywają niezacommitowane zmiany użytkownika: nie nadpisuj ich i nie cofaj.
 6. Bez artefaktów. Brak dostępu do pliku = zapytaj.

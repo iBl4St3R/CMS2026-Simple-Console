@@ -39,7 +39,9 @@ namespace CMS2026SimpleConsole
 
             _windowRect = GUI.Window(WindowId, _windowRect,
                 (GUI.WindowFunction)DrawWindow,
-                "CMS2026 Simple Console [IMGUI fallback]");
+                AgentBridge.CurrentState == AgentBridge.BridgeState.On
+                    ? "CMS2026 Simple Console [IMGUI fallback]   ●  AGENT LINK ON"
+                    : "CMS2026 Simple Console [IMGUI fallback]");
 
             GUI.backgroundColor = orig;
         }

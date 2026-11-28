@@ -1,6 +1,6 @@
 # CMS 2026 Simple Console
 **Enhancing navigation, debugging, and mod interoperability for Car Mechanic Simulator 2026**
-![version](https://img.shields.io/badge/version-1.2.0-blue)
+![version](https://img.shields.io/badge/version-1.4.0-blue)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.2-green)
 ---
 
@@ -35,6 +35,35 @@ For advanced users and developers, the console supports an optional **C# REPL** 
 
 ---
 
+## 🤖 Optional Feature: Agent Bridge (for modders using AI coding agents)
+Agent Bridge lets an AI coding agent (for example Claude Code) running on your PC send console commands and REPL scripts to the running game and read the result, so you do not have to type every test command yourself.
+
+**It is OFF by default.** While it is on, any program on this computer that has the access token can run commands and C# code in your game. Turn it off when you are done.
+
+* **Turn on:** type `agent_bridge on`, read the warning, then type `agent_bridge confirm`. Or in the Config panel click the Agent Bridge button twice (OFF, CONFIRM, ON).
+* **Turn off:** `agent_bridge off`. By default it also turns off when the game closes (`agent_bridge_off_on_exit = true`).
+* **Local only:** the port listens on `127.0.0.1:7891` (change with `agent_bridge_port`), never on your network.
+* **Token:** a new random token is written to `Mods/CMS2026SimpleConsole/agent_token.txt` each time it starts and deleted when it stops. Every request needs the header `X-Agent-Token`.
+* **Visible:** the console title shows `AGENT LINK ON`, and every agent action is printed in the log with the `[AGENT]` tag.
+* The game keeps running in the background while it is on, so the agent can work while you are in another window.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /status` | Console version, scene, game mode, game time, REPL ready, mods |
+| `POST /command` | Body: console command line(s). Returns everything the command printed |
+| `POST /eval` | Body: C# REPL script (same as `runfile`). Returns output, compile errors with script line numbers, exceptions |
+| `GET /log?since=N` | Console log lines from cursor N (`since=-50` for the last 50 lines) |
+
+```
+TOKEN=$(cat ".../Mods/CMS2026SimpleConsole/agent_token.txt")
+curl -s -H "X-Agent-Token: $TOKEN" http://127.0.0.1:7891/status
+curl -s -H "X-Agent-Token: $TOKEN" -d "addmoney 5000" http://127.0.0.1:7891/command
+curl -s -H "X-Agent-Token: $TOKEN" --data-binary @probe.cs http://127.0.0.1:7891/eval
+```
+Responses are JSON, for example `{"ok":true,"output":["..."],"errors":[],"ms":12,"logCursor":345}`. One request runs at a time; a request the game does not finish within 30 s returns a timeout (its output still appears in `/log`). Bodies are limited to 256 KB.
+
+---
+
 ## 🖥️ Console Commands
 Press **F7** to toggle the console :
 
@@ -58,6 +87,7 @@ Press **F7** to toggle the console :
 * `showgaragecars` – List cars in the garage
 * `showparkingcars` – List cars on the parking lot
 * `removedemowalls` – Disable demo map restrictions
+* `agent_bridge [on|confirm|off]` – Local control port for AI agents (see Agent Bridge above)
 
 
 ---

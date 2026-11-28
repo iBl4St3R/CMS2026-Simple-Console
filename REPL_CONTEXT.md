@@ -1,101 +1,77 @@
-# CMS2026 REPL — Kontekst dla AI
+# CMS2026 Simple Console REPL: kontekst dla AI
 
-## Środowisko
-- Silnik: Unity IL2CPP + MelonLoader
-- Kompilator: Roslyn (runtime) — skrypt jest wstrzykiwany w klasę `__Repl`
-- Skrypt uruchamiasz: `runfile MojSkrypt.cs`
-- Dostępne funkcje: `Log("tekst")`, `Print("tekst")`
+> Aktualne dla wersji 1.4.0 (2026-11-28), sprawdzone z `ReplEvaluator.cs`. Gra: Car Mechanic Simulator 2027 (Unity 6, IL2CPP, MelonLoader 0.7.2).
 
-## Dostępne usingi (wbudowane w template — NIE pisz ich w skrypcie)
-System, System.Collections, System.Collections.Generic,
-System.Linq, System.Reflection, UnityEngine,
-Il2Cpp, Il2CppInterop.Runtime, Il2CppInterop.Runtime.Injection,
-Il2CppInterop.Runtime.InteropTypes, Il2CppSystem,
-MelonLoader,
-Il2CppCMS.Core.Car, Il2CppCMS.Core.Car.Containers,
-Il2CppCMS.Player, Il2CppCMS.Shared, Il2CppCMS.Scenes.Loader
+## Jak skrypt jest uruchamiany
 
-## ZAKAZANE wzorce (powodują błąd kompilacji)
-```csharp
-// ❌ Extension methods IL2CPP nie działają w REPL
-val.BoxIl2CppObject()
-obj.Cast<T>()
-obj.GetIl2CppType()
+- Roslyn kompiluje skrypt w grze. Tekst skryptu jest **ciałem** metody `public static void Execute()` w klasie `public static class __Repl`.
+- Wolno: instrukcje, zmienne, lambdy, funkcje lokalne, `return;`.
+- **Nie wolno:** `using` na górze skryptu, deklaracje klas i structów, atrybuty, własne metody rozszerzające.
+- Wyjście: `Print("tekst")` i `Log("tekst")` (oba `Action<string>`). Trafia do konsoli i do `MelonLoader/Latest.log` z prefiksem `[CMS2027_Simple__Console]`.
+- Jedna linia bez średnika na końcu, która jest wyrażeniem, wypisuje swój wynik sama: `eval Time.timeScale`.
+- Uruchomienie: `run <kod>` / `eval <kod>`, `runfile <plik.cs>` albo samo wpisanie `plik.cs`. Ścieżka absolutna działa; względna liczy się od `Mods/CMS2026SimpleConsole/`.
+- REPL musi być włączony (`repl_enabled` w panelu Config, restart gry) i wymaga bibliotek Roslyn w `UserLibs`.
+- Błąd kompilacji: `[REPL] Compile error: <opis>  (<pozycja w szablonie>)  [script line N]`; `N` to linia w skrypcie.
+- Agent AI może wysłać skrypt bez użytkownika przez Agent Bridge (`POST /eval`, README).
 
-// ❌ Ten plik DLL nie istnieje
-using Il2CppInterop.Runtime.InteropTypes; // OK jako using, ale DLL nie ma osobno
+## Usingi w szablonie (nie pisz ich)
+
+```
+System, System.Linq, UnityEngine, UnityEngine.SceneManagement, UnityEngine.UI,
+System.Runtime.InteropServices, Il2CppCMS.Player, Il2CppCMS.Player.Controller,
+Il2CppCMS.Scenes.Loader, Il2CppCMS.Core.Car, Il2CppCMS.SaveSystem.Containers.Car,
+Il2CppInterop.Runtime
 ```
 
-## POPRAWNE wzorce
+Do tego namespace'y zarejestrowane przez inne mody (`ReplEvaluator.RegisterNamespace`). **Brak** m.in. `System.Collections.Generic`, `System.Reflection`, `Il2Cpp`, `Il2CppCMS.Shared`, `MelonLoader`: pisz pełne nazwy (`System.Collections.Generic.List<int>`, `System.Reflection.BindingFlags.Public`, `Il2Cpp.CarDebug`, `MelonLoader.MelonCoroutines`).
+
+## Referencje
+
+Interop gry (`Assembly-CSharp`, `UnityEngine.CoreModule`, `PhysicsModule`, `InputLegacyModule`, `IMGUIModule`, `UIElementsModule`, `TextRenderingModule`, `UIModule`, `UI`, `Unity.TextMeshPro`, `ImageConversionModule`, Fusion, UniTask, `Il2Cppmscorlib`), MelonLoader, Il2CppInterop, Roslyn, biblioteki .NET oraz **każdy DLL moda z `Mods/`** (log: `[REPL] Mod ref added: …`). Typy z innych modów są więc dostępne po pełnej nazwie. Typy spoza tej listy: refleksja po `FullName`.
+
+## Helper w szablonie
+
+Jedyny helper to `GpuPdh` (obciążenie GPU przez Windows PDH, używa go `perfmonitor.cs`):
+
 ```csharp
-// ✅ Box float/int/bool — używaj helpera z template
-Box(0.5f)           // zamiast val.BoxIl2CppObject()
-IlCast<T>(obj)      // zamiast obj.Cast<T>()
-
-// ✅ Pobieranie typu IL2CPP — zawsze statycznie
-var t = Il2CppType.Of<CarPart>();
-var field = t.GetField("Condition");
-field.SetValue(part, Box(0.95f));
-
-// ✅ FindObjectsOfType
-var loaders = UnityEngine.Object.FindObjectsOfType<CarLoader>(true);
-
-// ✅ GetComponent
-var dbg = loader.gameObject.GetComponent<CarDebug>();  // CarDebug jest w namespace Il2Cpp
-
-// ✅ Coroutiny
-MelonCoroutines.Start(MojIEnumerator());
-
-// ✅ Reflection na metodach gry (gdy brak bezpośredniego dostępu)
-var method = loader.GetType().GetMethod("UnloadCar",
-    BindingFlags.Public | BindingFlags.Instance);
-method?.Invoke(loader, null);
-
-// ✅ Helpery wbudowane w template
-var loaders = GetCarLoaders();
-var dbg = GetCarDebug(loaders[0]);
+float gpu = GpuPdh.GetUsage();   // 0-100, -1 przy pierwszym wywołaniu albo błędzie
+GpuPdh.Cleanup();
 ```
 
-## Przykład działającego skryptu — naprawa auta
+Helperów `Box()`, `IlCast<T>()`, `GetCarLoaders()`, `GetCarDebug()` z wcześniejszych wersji tego pliku **nie ma**.
+
+## Wzorce
+
 ```csharp
-var loaders = GetCarLoaders();
-foreach (var loader in loaders)
-{
-    if (string.IsNullOrWhiteSpace(loader.CarID)) continue;
-    Log($"Naprawiam: {loader.CarID}");
+// Obiekty w scenie (typ z referencji)
+var loaders = UnityEngine.Object.FindObjectsOfType<CarLoader>(true);   // Il2CppCMS.Core.Car
+for (int i = 0; i < loaders.Length; i++)
+    Print($"[{i}] {loaders[i].CarID}");
 
-    var partType = Il2CppType.Of<CarPart>();
-    var field = partType.GetField("Condition");
+// Komponent z namespace Il2Cpp (brak usinga)
+var dbg = loaders[0].gameObject.GetComponent<Il2Cpp.CarDebug>();
 
-    for (int i = 0; i < loader.carParts.Count; i++)
-    {
-        var part = loader.carParts[i];
-        if (part == null) continue;
-        try { field.SetValue(part, Box(1.0f)); } catch { }
-    }
-    Log("Gotowe!");
-}
+// Pieniądze
+Il2CppCMS.Shared.SharedGameDataManager.AddMoney(1000);
+Print("Balance: " + Il2CppCMS.Shared.SharedGameDataManager.Instance.money);
+
+// Typ spoza referencji: szukanie po FullName, potem obiekt w scenie
+var t = AppDomain.CurrentDomain.GetAssemblies()
+    .SelectMany(a => { try { return a.GetTypes(); } catch { return Type.EmptyTypes; } })
+    .FirstOrDefault(x => x.FullName == "Il2CppCMS.Core.TimeManagement.TimeManager");
+var raw = UnityEngine.Object.FindObjectOfType(Il2CppType.From(t));
+var tm = t.GetConstructor(new[] { typeof(IntPtr) }).Invoke(new object[] { raw.Pointer });
+Print("Hour: " + t.GetMethod("GetCurrentHour").Invoke(tm, null));
+
+// Korutyna
+MelonLoader.MelonCoroutines.Start(MyRoutine());
+System.Collections.IEnumerator MyRoutine() { yield return new WaitForSeconds(1f); Print("done"); }
 ```
 
-## Przykład działającego skryptu — spawn auta
-```csharp
-var loaders = GetCarLoaders();
-var free = loaders.FirstOrDefault(cl => string.IsNullOrWhiteSpace(cl.CarID));
-if (free == null) { Log("Brak wolnych slotów!"); return; }
+## Wskazówki
 
-var dbg = GetCarDebug(free);
-if (dbg == null) { Log("Brak CarDebug!"); return; }
-
-dbg.LoadCar("car_mayenm5", 1);
-Log("Spawn wysłany — poczekaj chwilę.");
-```
-
-## Kluczowe klasy i ich lokalizacja
-| Klasa | Namespace | Opis |
-|---|---|---|
-| `CarLoader` | `Il2CppCMS.Core.Car` | Główny komponent auta w scenie |
-| `CarPart` | `Il2CppCMS.Core.Car.Containers` | Część auta (ma pole `Condition`) |
-| `CarDebug` | `Il2Cpp` | Helper do Load/Unload aut |
-| `SharedGameDataManager` | `Il2CppCMS.Shared` | Pieniądze: `.money`, `.AddMoneyRpc(n)` |
-| `PlayerData` | `Il2CppCMS.Player` | EXP/level: `PlayerData.AddPlayerExp(n, true)` |
-| `SceneLoader` | `Il2CppCMS.Scenes.Loader` | Ładowanie scen |
+- Unity API tylko z głównego wątku (skrypt i tak na nim działa); nie twórz własnych wątków dla obiektów gry.
+- Tablice IL2CPP (`Il2CppReferenceArray<T>`) iteruj pętlą `for` po `.Length`.
+- Każdą sekcję owijaj w `try { … } catch (Exception ex) { Print(ex.Message); }`, żeby jeden wyjątek nie ukrył reszty wyników.
+- Wypisuj dane z etykietą (`Print("[probe] money=" + …)`), żeby grep w logu był jednoznaczny.
+- Zmiana stanu gry (auta, zapis): każ zapisać grę przed uruchomieniem.
