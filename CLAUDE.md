@@ -2,7 +2,7 @@
 
 > **Agent z innego repo, który chce testować swój mod w działającej grze:** przeczytaj tylko `Docs/AgentBridge_ForAgents.md` (Agent Bridge: komendy i skrypty REPL do gry przez `Scripts/game.sh`). Reszta tego pliku dotyczy pracy nad samą konsolą.
 
-Konsola deweloperska dla **Car Mechanic Simulator 2027** (Demo; Unity 6000.3, **IL2CPP**, MelonLoader 0.7.2, net6). F7 otwiera konsolę: komendy wbudowane (pieniądze, czas, teleporty, auta, inspekcja obiektów, foldery), historia, Tab, panel Mods i Config, **REPL C#** (Roslyn 4.4 w grze: `run`/`eval`, `runfile`, sam `plik.cs`), API dla innych modów (`ConsoleAPI`). Renderer UI Toolkit z fallbackiem IMGUI. Wersja **1.3.2**, publiczna na Nexusie, `MelonGame` już na 2027 (nazwa melona: `"CMS2027 Simple  Console"`, w logu prefiks `[CMS2027_Simple__Console]`).
+Konsola deweloperska dla **Car Mechanic Simulator 2027** (Demo; Unity 6000.3, **IL2CPP**, MelonLoader 0.7.2, net6). F7 otwiera konsolę: komendy wbudowane (pieniądze, czas, teleporty, auta, inspekcja obiektów, foldery), historia, Tab, panel Mods i Config, **REPL C#** (Roslyn 4.4 w grze: `run`/`eval`, `runfile`, sam `plik.cs`), API dla innych modów (`ConsoleAPI`). Renderer UI Toolkit z fallbackiem IMGUI. Wersja **1.4.0** (Agent Bridge), publiczna na Nexusie od 2026-11-28, `MelonGame` już na 2027 (nazwa melona: `"CMS2027 Simple  Console"`, w logu prefiks `[CMS2027_Simple__Console]`).
 
 **Inne mody na niej stoją** (komendy, panel Mods, a GlideRail 0.2.0 odpala przez nią komendy keyframe'ów). Zasady kompatybilności niżej są w tym repo najważniejsze.
 
@@ -73,4 +73,4 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 
 ## Stan projektu
 
-Wersja **1.3.2**, działa w 2027 (log 2026-11-20: REPL 193 referencje OK, komendy modów, `runfile` ze ścieżką absolutną). Niezacommitowane zmiany użytkownika w `ConsolePlugin.cs` i `DevConsoleComponent.cs` (stan 2026-11-20) to port na 2027: `MelonGame`, wersja 1.3.0 → 1.3.2 i nowe API gry w komendach (lista zamienników: `Docs/History/log.md`; przydaje się przy porcie innych modów). Znalezione błędy i pomysły: `Docs/BACKLOG.md`.
+Wydana **1.4.0** (2026-11-28, Agent Bridge; niesprawdzone w grze G4 i G5 w `Docs/playtestGoals.md`). Wcześniej 1.3.2 działała w 2027 (log 2026-11-20: REPL 193 referencje OK, komendy modów, `runfile` ze ścieżką absolutną). Niezacommitowane zmiany użytkownika w `ConsolePlugin.cs` i `DevConsoleComponent.cs` (stan 2026-11-20) to port na 2027: `MelonGame`, wersja 1.3.0 → 1.3.2 i nowe API gry w komendach (lista zamienników: `Docs/History/log.md`; przydaje się przy porcie innych modów). Znalezione błędy i pomysły: `Docs/BACKLOG.md`.
