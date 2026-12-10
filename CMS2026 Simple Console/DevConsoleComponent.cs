@@ -413,6 +413,13 @@ namespace CMS2026SimpleConsole
 
             if (!inCar)
             {
+                // Wyjście z auta z otwartą konsolą: zdejmij blokadę z patcha Harmony
+                if (_carCursorForced)
+                {
+                    _carCursorForced = false;
+                    _blockCursorLock = false;
+                }
+
                 // Poza autem — normalna ścieżka przez framework
                 if (wantCursor && !_cursorRequested)
                 {
@@ -442,17 +449,25 @@ namespace CMS2026SimpleConsole
                 {
                     PatchCursor();
                     _blockCursorLock = true;
+                    _carCursorForced = true;
                     Cursor.lockState = CursorLockMode.None;
                     Cursor.visible = true;
                 }
-                else
+                else if (_carCursorForced)
                 {
+                    // Blokada tylko raz, przy zamknięciu konsoli; nie co klatkę, bo nadpisywało kursor menu ESC.
+                    _carCursorForced = false;
                     _blockCursorLock = false;
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
+                    if (rawMode != "UI")
+                    {
+                        Cursor.lockState = CursorLockMode.Locked;
+                        Cursor.visible = false;
+                    }
                 }
             }
         }
+
+        private bool _carCursorForced = false;
 
 
         private bool _menuNavLocked = false;
@@ -572,6 +587,7 @@ namespace CMS2026SimpleConsole
             }
 
             _blockCursorLock = false;
+            _carCursorForced = false;
             _harmony?.UnpatchSelf();
 
             _renderer?.Destroy();
