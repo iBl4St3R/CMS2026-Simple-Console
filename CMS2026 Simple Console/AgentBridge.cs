@@ -14,8 +14,9 @@ namespace CMS2026SimpleConsole
 {
     /// <summary>
     /// Agent Bridge: lokalny port HTTP (tylko 127.0.0.1) dla agenta AI. Domyślnie wyłączony.
-    /// Wątek nasłuchu tylko parsuje żądania i czeka; komendy i REPL wykonuje główny wątek
-    /// w DevConsoleComponent.Update przez Pump(). Opis: Docs/Design/agentBridge.md.
+    /// Wątek nasłuchu tylko parsuje żądania i czeka; komendy, REPL, UI i zrzuty wykonuje główny wątek
+    /// w DevConsoleComponent.Update przez Pump(). Zadanie może trwać kilka klatek (Job.Poll).
+    /// Opis: Docs/Design/agentBridge.md.
     /// </summary>
     internal sealed class AgentBridge
     {
@@ -24,6 +25,16 @@ namespace CMS2026SimpleConsole
         /// <summary>Stan dla rendererów (znacznik w tytule, przycisk w panelu Config).</summary>
         public static BridgeState CurrentState { get; internal set; } = BridgeState.Off;
 
+        /// <summary>Wersja protokołu Bridge (1 = 1.4.0; 2 = 1.5.0: zrzuty, UI, wait, melonlog, testy, quit).</summary>
+        public const int ProtocolVersion = 2;
+
+        public static readonly string[] Endpoints =
+        {
+            "GET /status", "GET /log", "GET /melonlog", "POST /command", "POST /eval",
+            "GET /screenshot", "GET /ui/panels", "GET /ui/tree", "GET /ui/find", "POST /ui/click", "POST /ui/type", "POST /ui/key",
+            "POST /wait", "GET /tests", "POST /test", "POST /quit", "POST /load", "GET /cam", "POST /cam", "GET /ugui/find", "POST /ugui/click"
+        };
+
         public const string WarningText =
             "Agent Bridge opens a local control port. While it is on, any program on this computer that has the access token can run commands and C# code in your game. Turn it off when you are done.";
         public const string TokenFileName = "agent_token.txt";
@@ -31,22 +42,45 @@ namespace CMS2026SimpleConsole
 
         private const int MaxBodyBytes = 256 * 1024;
         private const int MaxHeaderBytes = 16 * 1024;
-        private const int JobTimeoutMs = 30000;
+        internal const int JobTimeoutMs = 30000;
+        internal const int MaxJobTimeoutMs = 120000;
         private const int SocketTimeoutMs = 10000;
         private const int LogBufferMax = 5000;
         private const int LogPageMax = 2000;
+        private const int MelonInResponseMax = 300;
 
         // ── Zadania dla głównego wątku ───────────────────────────────────────────
         internal sealed class Job
         {
-            public string Kind;      // "command" | "eval"
+            public string Kind;      // "command" | "eval" | "screenshot" | "ui/click" | ...
             public string Body;
+            public Dictionary<string, string> Query;
             public int State;        // 0 queued, 1 running, 2 abandoned
             public string ResponseJson;
             public readonly ManualResetEventSlim Done = new ManualResetEventSlim(false);
+            public int TimeoutMs = JobTimeoutMs;
+
+            // Ustawiane na głównym wątku przez wykonawcę
+            public Func<bool> Poll;              // zadanie wieloklatkowe: true = koniec (wołane co klatkę)
+            public Action OnAbort;               // sprzątanie po przekroczeniu limitu
+            public readonly StringBuilder Extra = new StringBuilder();   // dodatkowe pola JSON: ,"x":...
+            public readonly List<string> ExtraErrors = new List<string>();
+            public Action AfterFinish;           // po wysłaniu odpowiedzi (np. Application.Quit)
+
+            internal Stopwatch Sw;
+            internal List<string> Capture;
+            internal long MelonFrom;
+
+            public string Q(string key, string def = null) => Query != null && Query.TryGetValue(key, out var v) ? v : def;
+            public int QInt(string key, int def) => int.TryParse(Q(key), out int v) ? v : def;
+            public float QFloat(string key, float def) => float.TryParse(Q(key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : def;
+            public bool QBool(string key, bool def) { var v = Q(key); if (v == null) return def; v = v.ToLowerInvariant(); return v == "1" || v == "true" || v == "yes" || v == "on"; }
+            public void Fail(string reason) { ExtraErrors.Add(reason); }
+            public void Field(string name, string rawJson) { Extra.Append(',').Append(JsonStr(name)).Append(':').Append(rawJson); }
         }
 
         private readonly ConcurrentQueue<Job> _jobs = new ConcurrentQueue<Job>();
+        private Job _active;   // zadanie wieloklatkowe w toku (tylko główny wątek)
         private readonly Action<string> _log;
         private readonly string _tokenPath;
         private readonly int _port;
@@ -55,11 +89,23 @@ namespace CMS2026SimpleConsole
         private Thread _thread;
         private volatile bool _running;
 
-        // ── Bufor logu z kursorem ────────────────────────────────────────────────
+        // ── Bufor logu konsoli z kursorem ────────────────────────────────────────
         private readonly object _logLock = new object();
         private readonly Queue<string> _logBuffer = new Queue<string>();
         private long _logFirst = 0;     // numer najstarszej linii w buforze
         private long _logNext = 0;      // numer następnej linii
+
+        // ── Lustro logów MelonLoadera (wszystkie mody) ───────────────────────────
+        private readonly object _melonLock = new object();
+        private readonly Queue<MelonLine> _melonBuffer = new Queue<MelonLine>();
+        private long _melonFirst = 0;
+        private long _melonNext = 0;
+        private Action<MelonLoader.Logging.ColorARGB, MelonLoader.Logging.ColorARGB, string, string> _melonMsg;
+        private Action<string, string> _melonWarn;
+        private Action<string, string> _melonErr;
+        private string _ownSection;
+
+        internal struct MelonLine { public string Time; public string Level; public string Section; public string Text; }
 
         // ── Przechwytywanie wyjścia żądania (tylko główny wątek) ─────────────────
         private List<string> _capture;
@@ -97,6 +143,7 @@ namespace CMS2026SimpleConsole
 
                 _thread = new Thread(ListenLoop) { IsBackground = true, Name = "AgentBridge" };
                 _thread.Start();
+                HookMelonLog();
                 return true;
             }
             catch (Exception ex)
@@ -116,6 +163,16 @@ namespace CMS2026SimpleConsole
             try { _listener?.Stop(); } catch { }
             _listener = null;
             DeleteTokenFile();
+            UnhookMelonLog();
+
+            if (_active != null)
+            {
+                try { _active.OnAbort?.Invoke(); } catch { }
+                _capture = null;
+                _active.ResponseJson = ErrorJson("Agent Bridge was turned off.");
+                _active.Done.Set();
+                _active = null;
+            }
 
             // Zwolnij czekające żądania
             while (_jobs.TryDequeue(out var job))
@@ -130,7 +187,7 @@ namespace CMS2026SimpleConsole
             try { if (File.Exists(_tokenPath)) File.Delete(_tokenPath); } catch { }
         }
 
-        // ── Log: wywoływane z AddLog ─────────────────────────────────────────────
+        // ── Log konsoli: wywoływane z AddLog ─────────────────────────────────────
         public void OnLogLine(string line)
         {
             string plain = StripRichText(line ?? "");
@@ -147,6 +204,110 @@ namespace CMS2026SimpleConsole
 
         public static string StripRichText(string s) => RichTextTag.Replace(s, "");
 
+        /// <summary>Pierwsza linia logu konsoli od kursora pasująca do wzorca (bez znacznika czasu).</summary>
+        internal string FindLog(long since, Regex re, out long next)
+        {
+            lock (_logLock)
+            {
+                next = _logNext;
+                long idx = _logFirst;
+                foreach (var l in _logBuffer)
+                {
+                    if (idx >= since)
+                    {
+                        string plain = l.Length > 11 && l[0] == '[' && l[9] == ']' ? l.Substring(11) : l;
+                        if (re.IsMatch(plain)) return plain;
+                    }
+                    idx++;
+                }
+            }
+            return null;
+        }
+
+        // ── Lustro MelonLoadera ──────────────────────────────────────────────────
+        private void HookMelonLog()
+        {
+            try
+            {
+                _ownSection = (MelonLoader.Melon<ConsolePlugin>.Instance?.Info?.Name ?? "CMS2027 Simple  Console").Replace(' ', '_');
+                _melonMsg = (c1, c2, sec, msg) => AddMelon("I", sec, msg);
+                _melonWarn = (sec, msg) => AddMelon("W", sec, msg);
+                _melonErr = (sec, msg) => AddMelon("E", sec, msg);
+                MelonLoader.MelonLogger.MsgDrawingCallbackHandler += _melonMsg;
+                MelonLoader.MelonLogger.WarningCallbackHandler += _melonWarn;
+                MelonLoader.MelonLogger.ErrorCallbackHandler += _melonErr;
+            }
+            catch (Exception ex) { _log("[AGENT] MelonLoader log mirror unavailable: " + ex.Message); }
+        }
+
+        private void UnhookMelonLog()
+        {
+            try
+            {
+                if (_melonMsg != null) MelonLoader.MelonLogger.MsgDrawingCallbackHandler -= _melonMsg;
+                if (_melonWarn != null) MelonLoader.MelonLogger.WarningCallbackHandler -= _melonWarn;
+                if (_melonErr != null) MelonLoader.MelonLogger.ErrorCallbackHandler -= _melonErr;
+            }
+            catch { }
+            _melonMsg = null; _melonWarn = null; _melonErr = null;
+        }
+
+        private void AddMelon(string level, string section, string text)
+        {
+            var ml = new MelonLine { Time = DateTime.Now.ToString("HH:mm:ss.fff"), Level = level, Section = section ?? "", Text = text ?? "" };
+            lock (_melonLock)
+            {
+                _melonBuffer.Enqueue(ml);
+                _melonNext++;
+                while (_melonBuffer.Count > LogBufferMax) { _melonBuffer.Dequeue(); _melonFirst++; }
+            }
+        }
+
+        public long MelonCursor { get { lock (_melonLock) return _melonNext; } }
+
+        internal static string FormatMelon(MelonLine l)
+        {
+            string lvl = l.Level == "W" ? "[WARN] " : l.Level == "E" ? "[ERROR] " : "";
+            return string.IsNullOrEmpty(l.Section) ? $"[{l.Time}] {lvl}{l.Text}" : $"[{l.Time}] [{l.Section}] {lvl}{l.Text}";
+        }
+
+        private bool IsOwn(MelonLine l) => _ownSection != null && l.Section == _ownSection;
+
+        /// <summary>Linie MelonLoadera od kursora (bez linii samej konsoli, gdy skipOwn).</summary>
+        internal List<MelonLine> MelonSince(long since, int max, bool skipOwn, out long next)
+        {
+            var res = new List<MelonLine>();
+            lock (_melonLock)
+            {
+                next = _melonNext;
+                long idx = _melonFirst;
+                foreach (var l in _melonBuffer)
+                {
+                    if (idx >= since && res.Count < max && !(skipOwn && IsOwn(l))) res.Add(l);
+                    idx++;
+                }
+            }
+            return res;
+        }
+
+        internal string FindMelon(long since, Regex re)
+        {
+            lock (_melonLock)
+            {
+                long idx = _melonFirst;
+                foreach (var l in _melonBuffer)
+                {
+                    if (idx >= since && !IsOwn(l))
+                    {
+                        string f = FormatMelon(l);
+                        if (re.IsMatch(f)) return f;
+                    }
+                    idx++;
+                }
+            }
+            return null;
+        }
+
         // ── Status: ustawiany z głównego wątku ───────────────────────────────────
         public void SetStatus(string json)
         {
@@ -154,23 +315,56 @@ namespace CMS2026SimpleConsole
             Interlocked.Exchange(ref _statusTicks, Stopwatch.GetTimestamp());
         }
 
-        // ── Pump: główny wątek, jedno żądanie na klatkę ──────────────────────────
-        public void Pump(Action<string, string> execute)
+        // ── Pump: główny wątek; zadanie wieloklatkowe albo jedno nowe na klatkę ──
+        public void Pump(Action<Job> execute)
         {
+            if (_active != null)
+            {
+                var a = _active;
+                bool done;
+                try { done = a.Poll == null || a.Poll(); }
+                catch (Exception ex) { a.Fail(ex.GetType().Name + ": " + ex.Message); done = true; }
+                if (!done && a.Sw.ElapsedMilliseconds > a.TimeoutMs)
+                {
+                    try { a.OnAbort?.Invoke(); } catch { }
+                    a.Fail($"Timed out after {a.TimeoutMs / 1000} s in the game; the rest of its output goes to /log.");
+                    done = true;
+                }
+                if (done) { _active = null; Finish(a); }
+                return;
+            }
+
             if (!_jobs.TryDequeue(out var job)) return;
             if (Interlocked.CompareExchange(ref job.State, 1, 0) != 0) return; // porzucone (timeout)
 
-            var sw = Stopwatch.StartNew();
-            _capture = new List<string>();
-            string fatal = null;
-            try { execute(job.Kind, job.Body); }
-            catch (Exception ex) { fatal = ex.GetType().Name + ": " + ex.Message; }
-            var lines = _capture;
+            job.Sw = Stopwatch.StartNew();
+            job.Capture = new List<string>();
+            job.MelonFrom = MelonCursor;
+            _capture = job.Capture;
+            try { execute(job); }
+            catch (Exception ex) { job.Fail(ex.GetType().Name + ": " + ex.Message); job.Poll = null; }
+
+            if (job.Poll != null) _active = job;   // dalej w następnych klatkach
+            else Finish(job);
+        }
+
+        /// <summary>Zadanie od samej konsoli (np. autoload zapisu), bez czekającego klienta HTTP.</summary>
+        internal void EnqueueInternal(string kind, Dictionary<string, string> query)
+        {
+            var job = new Job { Kind = kind, Body = "", Query = query ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) };
+            job.TimeoutMs = MaxJobTimeoutMs;
+            _jobs.Enqueue(job);
+        }
+
+        private void Finish(Job job)
+        {
+            var lines = job.Capture;
             _capture = null;
-            sw.Stop();
+            job.Sw.Stop();
 
             var output = new List<string>();
             var errors = new List<string>();
+            var exceptions = new List<string>();
             bool afterRuntimeEx = false;
             foreach (var l in lines)
             {
@@ -181,18 +375,33 @@ namespace CMS2026SimpleConsole
                           || l.StartsWith("[REPL] REPL is not active") || l.StartsWith("[runfile] File not found");
                 if (isErr || afterRuntimeEx) errors.Add(l);
                 afterRuntimeEx = l.StartsWith("[REPL] Runtime exception");
+                if (l.StartsWith("[Unity:EXC]") || l.StartsWith("[Unity:ERR]")) exceptions.Add(l);
             }
-            if (fatal != null) errors.Add(fatal);
+            errors.AddRange(job.ExtraErrors);
+
+            var melon = MelonSince(job.MelonFrom, MelonInResponseMax, true, out long melonNext);
+            var melonLines = new List<string>();
+            foreach (var m in melon)
+            {
+                melonLines.Add(FormatMelon(m));
+                if (m.Level == "E") exceptions.Add(FormatMelon(m));
+            }
 
             var sb = new StringBuilder();
             sb.Append("{\"ok\":").Append(errors.Count == 0 ? "true" : "false");
             sb.Append(",\"output\":"); AppendArray(sb, output);
             sb.Append(",\"errors\":"); AppendArray(sb, errors);
-            sb.Append(",\"ms\":").Append(sw.ElapsedMilliseconds);
+            sb.Append(",\"ms\":").Append(job.Sw.ElapsedMilliseconds);
             sb.Append(",\"logCursor\":").Append(LogCursor);
+            sb.Append(",\"melon\":"); AppendArray(sb, melonLines);
+            sb.Append(",\"melonCursor\":").Append(melonNext);
+            sb.Append(",\"exceptions\":"); AppendArray(sb, exceptions);
+            sb.Append(job.Extra);
             sb.Append('}');
             job.ResponseJson = sb.ToString();
             job.Done.Set();
+
+            try { job.AfterFinish?.Invoke(); } catch { }
         }
 
         // ── Wątek nasłuchu ───────────────────────────────────────────────────────
@@ -274,6 +483,7 @@ namespace CMS2026SimpleConsole
             int q = target.IndexOf('?');
             if (q >= 0) { path = target.Substring(0, q); query = target.Substring(q + 1); }
             path = path.TrimEnd('/').ToLowerInvariant();
+            var qd = ParseQuery(query);
 
             switch (path)
             {
@@ -282,30 +492,89 @@ namespace CMS2026SimpleConsole
                     return;
 
                 case "/log":
-                    Respond(stream, 200, LogJson(query));
+                    Respond(stream, 200, LogJson(qd));
+                    return;
+
+                case "/melonlog":
+                    Respond(stream, 200, MelonLogJson(qd));
                     return;
 
                 case "/command":
                 case "/eval":
+                case "/ui/click":
+                case "/ui/type":
+                case "/ui/key":
+                case "/wait":
+                case "/test":
+                case "/quit":
+                case "/load":
+                case "/ugui/click":
                     if (method != "POST") { Respond(stream, 405, ErrorJson("Use POST.")); return; }
-                    if (string.IsNullOrWhiteSpace(bodyText)) { Respond(stream, 400, ErrorJson("Empty body.")); return; }
-                    var job = new Job { Kind = path.Substring(1), Body = bodyText };
-                    _jobs.Enqueue(job);
-                    if (job.Done.Wait(JobTimeoutMs))
-                    {
-                        Respond(stream, 200, job.ResponseJson);
-                        return;
-                    }
-                    bool neverStarted = Interlocked.CompareExchange(ref job.State, 2, 0) == 0;
-                    Respond(stream, 504, ErrorJson(neverStarted
-                        ? "Timeout: the game did not pick up the request in 30 s (loading or frozen?). Nothing was run."
-                        : "Timeout: the request is still running in the game. Check /log for its output."));
+                    if ((path == "/command" || path == "/eval") && string.IsNullOrWhiteSpace(bodyText)) { Respond(stream, 400, ErrorJson("Empty body.")); return; }
+                    RunJob(stream, path, bodyText, qd);
+                    return;
+
+                case "/screenshot":
+                case "/ui/panels":
+                case "/ui/tree":
+                case "/ui/find":
+                case "/tests":
+                case "/cam":
+                case "/ugui/find":
+                    RunJob(stream, path, bodyText, qd);
                     return;
 
                 default:
-                    Respond(stream, 404, ErrorJson("Unknown endpoint. Use /status, /log, /command, /eval."));
+                    Respond(stream, 404, ErrorJson("Unknown endpoint. Available: " + string.Join(", ", Endpoints) + "."));
                     return;
             }
+        }
+
+        private void RunJob(NetworkStream stream, string path, string bodyText, Dictionary<string, string> qd)
+        {
+            var job = new Job { Kind = path.Substring(1), Body = bodyText, Query = qd };
+            job.TimeoutMs = JobTimeoutFor(job);
+            _jobs.Enqueue(job);
+            // Oczekiwanie: limit zadania + zapas na odebranie (gra może być w trakcie innego zadania)
+            if (job.Done.Wait(job.TimeoutMs + 5000))
+            {
+                Respond(stream, 200, job.ResponseJson);
+                return;
+            }
+            bool neverStarted = Interlocked.CompareExchange(ref job.State, 2, 0) == 0;
+            Respond(stream, 504, ErrorJson(neverStarted
+                ? $"Timeout: the game did not pick up the request in {job.TimeoutMs / 1000 + 5} s (loading, frozen or busy with another request?). Nothing was run."
+                : "Timeout: the request is still running in the game. Check /log for its output."));
+        }
+
+        private static int JobTimeoutFor(Job job)
+        {
+            // /wait i /test: timeout w sekundach z zapytania; /eval: _timeout (skrypty z Async)
+            string key = job.Kind == "eval" ? "_timeout" : "timeout";
+            if (job.Kind == "load") return MaxJobTimeoutMs;
+            if (job.Kind == "wait" || job.Kind == "test" || job.Kind == "eval")
+            {
+                float s = job.QFloat(key, job.Kind == "wait" ? 30f : JobTimeoutMs / 1000f);
+                int ms = (int)(s * 1000f) + (job.Kind == "wait" ? 1000 : 0);   // /wait sam kończy się po limicie; zapas na odpowiedź
+                return Math.Clamp(ms, 1000, MaxJobTimeoutMs + 1000);
+            }
+            return JobTimeoutMs;
+        }
+
+        internal static Dictionary<string, string> ParseQuery(string query)
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(query)) return d;
+            foreach (var part in query.Split('&'))
+            {
+                if (part.Length == 0) continue;
+                int eq = part.IndexOf('=');
+                string k = eq < 0 ? part : part.Substring(0, eq);
+                string v = eq < 0 ? "" : part.Substring(eq + 1);
+                try { k = Uri.UnescapeDataString(k.Replace('+', ' ')); v = Uri.UnescapeDataString(v.Replace('+', ' ')); } catch { }
+                d[k] = v;
+            }
+            return d;
         }
 
         // ── Odpowiedzi ───────────────────────────────────────────────────────────
@@ -316,20 +585,15 @@ namespace CMS2026SimpleConsole
             string s = _statusJson;
             // status z głównego wątku + świeżość (duże ms = gra nie odświeża klatek, np. ładowanie)
             string inner = s.Length > 2 ? s.Substring(1, s.Length - 2) + "," : "";
-            return "{\"ok\":true," + inner + "\"statusAgeMs\":" + agoMs + "}";
+            return "{\"ok\":true," + inner + "\"melonCursor\":" + MelonCursor + ",\"busy\":" + (_active != null ? "true" : "false") + ",\"statusAgeMs\":" + agoMs + "}";
         }
 
-        private string LogJson(string query)
+        private string LogJson(Dictionary<string, string> qd)
         {
             long since = 0;
             int max = 500;
-            foreach (var part in query.Split('&'))
-            {
-                var kv = part.Split('=');
-                if (kv.Length != 2) continue;
-                if (kv[0] == "since") long.TryParse(kv[1], out since);
-                else if (kv[0] == "max" && int.TryParse(kv[1], out int m)) max = Math.Clamp(m, 1, LogPageMax);
-            }
+            if (qd.TryGetValue("since", out var sv)) long.TryParse(sv, out since);
+            if (qd.TryGetValue("max", out var mv) && int.TryParse(mv, out int m)) max = Math.Clamp(m, 1, LogPageMax);
 
             var lines = new List<string>();
             long first, next, from;
@@ -349,6 +613,56 @@ namespace CMS2026SimpleConsole
             var sb = new StringBuilder();
             sb.Append("{\"ok\":true,\"from\":").Append(from);
             sb.Append(",\"next\":").Append(from + lines.Count);
+            sb.Append(",\"end\":").Append(next);
+            sb.Append(",\"truncated\":").Append(since >= 0 && since < first ? "true" : "false");
+            sb.Append(",\"lines\":"); AppendArray(sb, lines);
+            sb.Append('}');
+            return sb.ToString();
+        }
+
+        private string MelonLogJson(Dictionary<string, string> qd)
+        {
+            long since = -50;
+            int max = 500;
+            if (qd.TryGetValue("since", out var sv)) long.TryParse(sv, out since);
+            if (qd.TryGetValue("max", out var mv) && int.TryParse(mv, out int m)) max = Math.Clamp(m, 1, LogPageMax);
+            Regex grep = null;
+            if (qd.TryGetValue("grep", out var g) && g.Length > 0)
+            {
+                try { grep = new Regex(g, RegexOptions.IgnoreCase); }
+                catch (Exception ex) { return ErrorJson("Bad grep regex: " + ex.Message); }
+            }
+            string mod = qd.TryGetValue("mod", out var md) && md.Length > 0 ? md : null;
+            bool skipOwn = qd.TryGetValue("own", out var ow) && ow == "0";
+
+            var lines = new List<string>();
+            long first, next, from, scannedTo;
+            lock (_melonLock)
+            {
+                first = _melonFirst;
+                next = _melonNext;
+                from = since < 0 ? Math.Max(first, next + since) : Math.Max(since, first);
+                long idx = first;
+                scannedTo = from;
+                foreach (var l in _melonBuffer)
+                {
+                    if (idx >= from)
+                    {
+                        if (lines.Count >= max) break;
+                        scannedTo = idx + 1;
+                        if (skipOwn && IsOwn(l)) { idx++; continue; }
+                        if (mod != null && l.Section.IndexOf(mod, StringComparison.OrdinalIgnoreCase) < 0) { idx++; continue; }
+                        string f = FormatMelon(l);
+                        if (grep == null || grep.IsMatch(f)) lines.Add(f);
+                    }
+                    idx++;
+                }
+                if (lines.Count < max) scannedTo = next;
+            }
+
+            var sb = new StringBuilder();
+            sb.Append("{\"ok\":true,\"from\":").Append(from);
+            sb.Append(",\"next\":").Append(scannedTo);
             sb.Append(",\"end\":").Append(next);
             sb.Append(",\"truncated\":").Append(since >= 0 && since < first ? "true" : "false");
             sb.Append(",\"lines\":"); AppendArray(sb, lines);

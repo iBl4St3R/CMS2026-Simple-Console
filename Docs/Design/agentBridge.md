@@ -65,7 +65,44 @@ Test w grze (2026-11-28, garaż): `/status` (`inGame`, `gameTime`, `replReady`, 
 
 Na stałe (bez komend przy każdym starcie): w Config "Turn Agent Bridge off when the game closes" = OFF.
 
-## 7. Etapy dalej (nie zrobione)
+## 7. Etap 2 (1.5.0, 2026-12-12, protokół `bridge: 2`)
 
-2. `/screenshot` (`ScreenCapture.CaptureScreenshotAsTexture()` na końcu klatki, `EncodeToPNG`), `/wait` (scena, czas gry, linia logu, z limitem), `/runfile` (ścieżka), `/quit` (z zapisem).
-3. Wejście (klik, klawisz), zapis i wczytanie gry, za osobnym przełącznikiem.
+Źródło: prośby BlastCoreOS (`Docs/prosbadosimpleconsole.md`) i ImportAnyCar (`Docs/prosbadoSimpleConsole2.md`). Instrukcja dla agentów z innych repo: `Docs/AgentBridge_ForAgents.md` (pełna lista parametrów).
+
+### Architektura
+
+- **Zadania wieloklatkowe:** `AgentBridge.Job` ma `Poll` (wołane co klatkę, `true` = koniec), `OnAbort`, `AfterFinish`, `Extra` (dodatkowe pola JSON). `Pump` najpierw prowadzi aktywne zadanie, dopiero potem bierze nowe. Limit: 30 s; `/wait`, `/test`, `/eval?_timeout=` do 120 s; `/load` 120 s. Wątek HTTP czeka limit + 5 s.
+- **Przechwytywanie:** `output` jak w 1.4.0 (przez cały czas zadania, też w następnych klatkach). Nowe pola w każdej odpowiedzi zadania: `melon[]` (linie MelonLoadera z czasu żądania, bez linii samej konsoli, maks. 300), `melonCursor`, `exceptions[]` (`[Unity:EXC]`, `[Unity:ERR]`, błędy MelonLoadera). `ok` liczony jak dotąd plus błędy zadania (`Job.Fail`).
+- **Lustro MelonLoadera:** `MelonLogger.MsgDrawingCallbackHandler`, `WarningCallbackHandler`, `ErrorCallbackHandler` (sprawdzone w grze: sekcja = nazwa melona, np. `CMS2027_Simple__Console`), bufor 5000 linii z kursorem, `GET /melonlog?since&max&grep&mod&own`.
+- **Pliki:** `AgentBridge.cs` (HTTP, kolejka, bufory), `AgentTools.cs` (wszystkie endpointy poza `/command`: eval z argumentami, screenshot, ui, wait, test, quit, load, pola status, `ready`), `AgentRepl.cs` (publiczne pomocniki REPL). `DevConsoleComponent.RunAgentJob(Job)`: `command` jak dawniej, reszta do `AgentTools.Execute` z obiektem `AgentTools.Host` (delegaty; typ wstrzyknięty do IL2CPP nie implementuje interfejsu).
+- **`ready`:** `Application.logMessageReceivedThreaded` szuka linii gry `[SceneLoader] … Scene loading done` (sygnał BlastCoreOS), `ConsolePlugin.OnSceneWasLoaded` go zeruje (przychodzi jeszcze w trakcie ekranu ładowania), plus `TimeManager` i brak `SceneLoader.IsLoadingScene` / aktywnego `SceneLoaderUI`. `inGame` jest `true` już na ekranie ładowania (sprawdzone).
+
+### Endpointy
+
+| Endpoint | Opis |
+|---|---|
+| `GET /melonlog` | lustro MelonLoadera (wątek nasłuchu) |
+| `POST /eval?k=v&_out=&_timeout=` | parametry bez `_` → `AgentRepl.Args`; `_out` → `OutDir`; pola `result` (z `Result()`), `outDir`; czeka na korutyny `Async` |
+| `GET /screenshot` | `ScreenCapture.CaptureScreenshotAsTexture` po `WaitForEndOfFrame` (MelonCoroutines), wycinek i skala na CPU (box filter), konsola ukryta na czas zrzutu; `rt=` = `SaveTex` RenderTexture |
+| `GET /ui/panels`, `/ui/tree`, `/ui/find` | `UIDocument` przez `FindObjectsOfType`; typ przez `GetIl2CppType().Name`, klasy z `classList`, `overflow` z `isElided` / `MeasureTextSize` / prostokąta rodzica |
+| `POST /ui/click`, `/ui/type`, `/ui/key` | `PointerDownEvent/PointerUpEvent.GetPooled(EventType, pos, …)` do `panel.visualTree.SendEvent` (sprawdzone: `clicked` przycisku się wywołuje; ścieżka gracza z hit-testem); `NavigationSubmitEvent` (`mode=submit`); `KeyDownEvent/KeyUpEvent.GetPooled(char, KeyCode, mods)` |
+| `POST /wait` | warunki `ready`, `inGame`, `scene`, `log`, `melon`, `frames`, `seconds`, `gameTime`, `gameDay`, wyrażenie C# (kompilowane przez REPL do `Func<bool>` przez `AgentRepl.__SetWaitPredicate`) |
+| `GET /tests`, `POST /test` | `ConsoleAPI.RegisterTest` / `RegisterTestRoutine` |
+| `POST /quit?save=1` | `PerformSave`, ok. 2 s czekania, odpowiedź, `Application.Quit` po 0,5 s; pole `bridgeOnNextStart` |
+| `GET/POST /cam?action=save\|restore\|list\|delete&name=` | ujęcie: `SimpleKCC.Position` + `GetLookRotation(true, true)` (pitch, yaw) do `agent_cams.txt`; przywrócenie `PlayerMovement.QueueTeleport(pos, Euler(pitch, yaw, 0))`, czeka na `!AwaitingTeleport` + 3 klatki. `SimpleKCC.SetLookRotation` wołane spoza symulacji Fusion jest nadpisywane (sprawdzone), dlatego teleport |
+| `GET /ugui/find`, `POST /ugui/click` | napisy `TMP_Text` i `UI.Text` (aktywne, z aktywnym Canvas), prostokąt ekranu z `GetWorldCorners` + `RectTransformUtility.WorldToScreenPoint`; klik: `EventSystem.RaycastAll` w punkcie, `ExecuteEvents.ExecuteHierarchy` pointerDown/Up/Click na pierwszym trafieniu. Sprawdzone na menu pauzy (CONTINUE po tekście i po współrzędnych). Referencje csproj: `UnityEngine.UI`, `UnityEngine.UIModule`, `Unity.TextMeshPro` |
+| `POST /load?slot=N\|name=` | ekran tytułowy (`LoadResources.LoadScene()`), menu (`MainMenuManager.OpenPlaySection(true)`), `PlaySection.ContinueButtonAction(buttons[N], N)`, `ContinueGame()`, czekanie na `ready`. Config `agent_autoload_slot` (-1) wrzuca to samo zadanie po starcie gry (`AgentBridge.EnqueueInternal`) |
+
+`/status` dodatkowo: `ready`, `loading`, `readyForS`, `bridge`, `endpoints`, `sessionId` (losowy na proces), `gameStartedUtc`, `uptimeS`, `melons[]` (z `MelonBase.RegisteredMelons`: `dll`, `dllModifiedUtc`, `rebuiltSinceStart`), `graphics`, `melonCursor`, `busy`.
+
+### Szablon REPL
+
+`using static CMS2026SimpleConsole.AgentRepl;` (tylko gdy referencja do własnego DLL się doda; placeholder `{AGENT_USING}`) i referencja do `CMS2026SimpleConsole.dll` (wcześniej celowo pomijanej bez opisanego powodu). Nazwy pomocników sprawdzone w grze na konflikty z typami w usingach szablonu (brak).
+
+### Test w grze 2026-12-12
+
+Pełny cykl agenta bez użytkownika: `save` + `exit`, `dotnet build` (CopyToMods), `steam://rungameid/4307740` (MelonLoader działa), menu, wczytanie profilu slot 0, garaż; drugi raz jedną komendą `game.sh restart save --build … --load 0` w ok. 50 s. Sprawdzone: status (nowe pola, `ready`), `--text`, `--lines`, kod wyjścia 1, ścieżki Windows, `Args`/`Vars`/`Result`/`Async`, zrzut pełny, `scale`, wycinek po elemencie, `ui panels/find/click/type/key`, `wait` (wyrażenie, `log`, `melon`, `soft`, limit), `mlog` z grep i mod, `RegisterTest` (sync, fail, routine), `RenderView` (HDRP), `SaveTex`, `MatInfo`, `/load`. Niesprawdzone: goale w `Docs/playtestGoals.md`.
+
+## 8. Dalej (nie zrobione)
+
+Wejście gracza w świecie (`/input/key`, `/input/mouse`, `lookat`) i rejestr paneli frameworka (`Docs/zadaniedlaFrameworka.md`): `Docs/BACKLOG.md`.

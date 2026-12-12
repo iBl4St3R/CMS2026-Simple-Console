@@ -16,3 +16,12 @@
 ## Celowo bez zmian
 
 - **Brak `horse.png`** (`[Heart] File not found` przy starcie): easter egg użytkownika, zostaje jak jest. Nie zgłaszać jako błąd.
+
+## Agent Bridge (po etapie 2, 2026-12-12)
+
+9. **Wejście gracza** (BlastCoreOS P8): `/input/key`, `/input/mouse` przez InputSystem (`Unity.InputSystem` jest w grze), `lookat <obiekt>`; za osobnym przełącznikiem w Config, domyślnie wyłączone. Przydałoby się też do zamknięcia menu pauzy, które gra otwiera po wczytaniu, gdy okno nie ma fokusu.
+10. ~~Zapis i przywrócenie ujęcia~~: zrobione 2026-12-12 (`/cam`, `game.sh cam`).
+11. **Rejestr paneli frameworka** (tytuł, właściciel, world-space, RenderTexture, stałe `name` elementów): zadanie przekazane frameworkowi w `Docs/zadaniedlaFrameworka.md`. Po jego wdrożeniu: odczyt refleksją w `/ui/panels`, `panel=<tytuł>`, `shot rt=` po tytule. Panele frameworka już dziś są w `/ui` jako `UITK_Panel_<tytuł>`.
+12. ~~Klik w UGUI~~: zrobione 2026-12-12 (`/ugui/find`, `/ugui/click`).
+13. **`/wait` blokuje Bridge** (jedno żądanie naraz, połączenia obsługiwane po kolei): komenda w trakcie czekania czeka w kolejce. Można by obsługiwać `/status` i logi w osobnym wątku na połączenie.
+14. **`ConsoleAPI.RegisterCommand` nie podmienia istniejącej komendy** (zwraca `false`, zostaje stary handler; znalezione 2026-12-12 przy skryptach REPL rejestrujących komendy drugi raz). Skrypty muszą najpierw wołać `UnregisterCommand`. Do rozważenia: log ostrzeżenia przy `false` (bez zmiany sygnatury, kontrakt).

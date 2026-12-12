@@ -1,6 +1,6 @@
 # CMS 2026 Simple Console
 **Enhancing navigation, debugging, and mod interoperability for Car Mechanic Simulator 2026**
-![version](https://img.shields.io/badge/version-1.4.0-blue)
+![version](https://img.shields.io/badge/version-1.5.0-blue)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.2-green)
 ---
 
@@ -56,6 +56,15 @@ Agent Bridge lets an AI coding agent (for example Claude Code) running on your P
 | `POST /command` | Body: console command line(s). Returns everything the command printed |
 | `POST /eval` | Body: C# REPL script (same as `runfile`). Returns output, compile errors with script line numbers, exceptions |
 | `GET /log?since=N` | Console log lines from cursor N (`since=-50` for the last 50 lines) |
+| `GET /melonlog?since=N&grep=…&mod=…` | MelonLoader log lines of all mods (1.5.0) |
+| `GET /screenshot` | PNG of the game view: `scale`, crop `x,y,w,h` or a UI element, `hideUi=1`, `rt=<RenderTexture>` (1.5.0) |
+| `GET /ui/panels`, `/ui/tree`, `/ui/find` | UI Toolkit elements with text, position, visibility and text overflow (1.5.0) |
+| `POST /ui/click`, `/ui/type`, `/ui/key` | Click, type and press keys in UI Toolkit like a player (1.5.0) |
+| `POST /wait` | Wait until the game is ready, a scene, a log line of any mod, game time, frames or a C# expression (1.5.0) |
+| `GET /tests`, `POST /test` | Run self tests that mods registered with `ConsoleAPI.RegisterTest` (1.5.0) |
+| `GET /ugui/find`, `POST /ugui/click` | Find texts and click buttons in game menus and windows (UGUI) like a player (1.5.0) |
+| `POST /cam?action=save\|restore&name=…` | Save and restore the player position and camera view (1.5.0) |
+| `POST /quit?save=1`, `POST /load?slot=N` | Save and quit; load a save slot from the title screen or menu (1.5.0) |
 
 ```
 TOKEN=$(cat ".../Mods/CMS2026SimpleConsole/agent_token.txt")
@@ -63,7 +72,7 @@ curl -s -H "X-Agent-Token: $TOKEN" http://127.0.0.1:7891/status
 curl -s -H "X-Agent-Token: $TOKEN" -d "addmoney 5000" http://127.0.0.1:7891/command
 curl -s -H "X-Agent-Token: $TOKEN" --data-binary @probe.cs http://127.0.0.1:7891/eval
 ```
-Responses are JSON, for example `{"ok":true,"output":["..."],"errors":[],"ms":12,"logCursor":345}`. One request runs at a time; a request the game does not finish within 30 s returns a timeout (its output still appears in `/log`). Bodies are limited to 256 KB.
+Responses are JSON, for example `{"ok":true,"output":["..."],"errors":[],"ms":12,"logCursor":345,"melon":[],"exceptions":[]}`. Since 1.5.0 every response also carries the MelonLoader lines (`melon`) and exceptions from that request, and REPL scripts get helpers such as `Args`, `Result`, `Async` and `RenderView`. Full guide for agents: `Docs/AgentBridge_ForAgents.md` on GitHub. One request runs at a time; a request the game does not finish within 30 s returns a timeout (its output still appears in `/log`). Bodies are limited to 256 KB.
 
 ---
 

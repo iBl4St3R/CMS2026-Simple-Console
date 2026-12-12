@@ -17,6 +17,7 @@ namespace CMS2026SimpleConsole
         // ── Custom namespaces registered by external mods ─────────────────────
         private static readonly List<string> _customUsings = new List<string>();
         private static string _runtimeTemplate = null; // cached after first injection
+        private static bool _hasSelfRef = false;        // referencja do CMS2026SimpleConsole.dll (AgentRepl)
 
         private const string BASE_TEMPLATE = @"
 using System;
@@ -31,6 +32,7 @@ using Il2CppCMS.SaveSystem.Containers.Car;
 using Il2CppInterop.Runtime;
 using UnityEngine.UI;
 using System.Runtime.InteropServices;
+{AGENT_USING}
 {CUSTOM_USINGS}
 
 // ── PDH GPU helper — available in every REPL script ──────────────────────
@@ -261,7 +263,9 @@ public static class __Repl
                     ? string.Join("\n", _customUsings.Select(ns => $"using {ns};"))
                     : "";
 
-                _runtimeTemplate = BASE_TEMPLATE.Replace("{CUSTOM_USINGS}", customUsingsBlock);
+                // Pomocniki AgentRepl tylko, gdy referencja do DLL konsoli się dodała (inaczej using psułby każdy skrypt)
+                string agentUsing = _hasSelfRef ? "using static CMS2026SimpleConsole.AgentRepl;" : "";
+                _runtimeTemplate = BASE_TEMPLATE.Replace("{CUSTOM_USINGS}", customUsingsBlock).Replace("{AGENT_USING}", agentUsing);
                 return _runtimeTemplate;
             }
         }
@@ -328,6 +332,22 @@ public static class __Repl
                     skip++;
                 }
             }
+
+            // ── Sama konsola: pomocniki AgentRepl (Args, Result, Async, RenderView…) od 1.5.0 ──
+            try
+            {
+                string selfPath = typeof(AgentRepl).Assembly.Location;
+                if (string.IsNullOrEmpty(selfPath) || !File.Exists(selfPath)) selfPath = Path.Combine(modsDir, "CMS2026SimpleConsole.dll");
+                if (File.Exists(selfPath))
+                {
+                    _references.Add(MetadataReference.CreateFromFile(selfPath));
+                    _hasSelfRef = true;
+                    _runtimeTemplate = null;
+                    ok++;
+                }
+                else { _log("[REPL] MISSING: CMS2026SimpleConsole.dll (AgentRepl helpers unavailable)"); skip++; }
+            }
+            catch (Exception ex) { _log($"[REPL] Ref error CMS2026SimpleConsole.dll: {ex.Message}"); skip++; }
 
             // ── Mods folder — tylko assemblies loaded in AppDomain ─────────────
             var loadedNames = new HashSet<string>(

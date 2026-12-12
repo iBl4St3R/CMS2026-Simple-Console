@@ -74,7 +74,7 @@ namespace CMS2026SimpleConsole
     "showgaragecars", "showparkingcars",
     "storecarinparking", "unstorecarfromparking",
     "find", "inspectobj", "dumpobj", "scenes",
-    "run", "eval", "runfile", "agent_bridge"
+    "run", "eval", "runfile", "agent_bridge", "summondelorian", "delorian", "flycar"
 };
 
         // ── Autocomplete cycling ───────────────────────────────────────────────
@@ -105,6 +105,8 @@ namespace CMS2026SimpleConsole
         private float _agentPendingUntil = 0f;      // okno na 'agent_bridge confirm'
         private float _nextAgentStatusAt = 0f;
         private Il2CppCMS.Core.TimeManagement.TimeManager _agentTimeManager;
+        private AgentTools.Host _agentHost;
+        private bool _agentAutoloadDone = false;
         private bool _prevRunInBackground = false;
 
         // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -1099,6 +1101,8 @@ namespace CMS2026SimpleConsole
                         AddLog("  carslocation            – open Cars (StreamingAssets) folder");
                         AddLog("  carspawner.cs           – opens car spawner panel - need REPL + UITK Framework");
                         AddLog("  perfmonitor.cs          – opens performance monitor REPL + UITK Framework");
+                        AddLog("  flycar                  – flight mode for any car you drive: CapsLock = fly, Space up, Ctrl down, Shift turbo, fly down low to land");
+                        AddLog("  summondelorian [gate]   – (alias: delorian) the DeLorean Time Machine flies to you (into the garage hall if you are inside), CapsLock in the car = fly (ImportAnyCar)");
                         AddLog("  charspeed <n>           – player walk speed");
                         AddLog("  addmoney [n]            – add money (default 10000)");
                         AddLog("  setmoney <n>            – set exact money amount");
@@ -1258,6 +1262,17 @@ namespace CMS2026SimpleConsole
                         else AddLog("Usage: removetp <name>");
                         break;
 
+                    case "flycar":
+                        FlyCar.Start(AddLog);
+                        try { _renderer?.SetVisible(false); } catch { }
+                        break;
+                    case "summondelorian":
+                    case "summondelorean":
+                    case "delorian":
+                    case "delorean":
+                        SummonDelorean.Run(_cmdParts, AddLog, ExecuteCommand);
+                        break;
+
                     case "addtime":
                         if (_cmdParts.Length > 1 && int.TryParse(_cmdParts[1], out int addH))
                             CmdAddTime(addH);
@@ -1321,6 +1336,19 @@ namespace CMS2026SimpleConsole
         {
             // Stary token po crashu gry: port jest zamknięty, plik nie powinien zostać
             try { if (File.Exists(AgentTokenPath)) File.Delete(AgentTokenPath); } catch { }
+
+            AgentRepl.LogFn = AddLog;   // wyjątki z korutyn Async w skryptach REPL
+            AgentTools.HookSceneLoad(); // "ready" w /status: linia gry "Scene loading done"
+            _agentHost = new AgentTools.Host
+            {
+                Log = AddLog,
+                Repl = () => _repl,
+                GetConsoleVisible = () => _renderer != null && _renderer.IsVisible,
+                SetConsoleVisible = v => _renderer?.SetVisible(v),
+                Save = PerformSave,
+                Bridge = () => _bridge,
+                BridgeAutoStart = () => _config.GetBool("agent_bridge_enabled", false) && !_config.GetBool("agent_bridge_off_on_exit", true)
+            };
 
             if (_config.GetBool("agent_bridge_enabled", false))
             {
@@ -1437,6 +1465,9 @@ namespace CMS2026SimpleConsole
 
             if (_bridge == null || !_bridge.IsRunning) return;
 
+            AgentTools.Tick();
+            if (!_agentAutoloadDone) AgentAutoloadCheck();
+
             if (Time.realtimeSinceStartup >= _nextAgentStatusAt)
             {
                 _nextAgentStatusAt = Time.realtimeSinceStartup + 0.5f;
@@ -1447,35 +1478,35 @@ namespace CMS2026SimpleConsole
             _bridge.Pump(RunAgentJob);
         }
 
+        // Autowczytanie zapisu po starcie gry (agent_autoload_slot >= 0, tylko przy włączonym Bridge), raz na proces
         [HideFromIl2Cpp]
-        private void RunAgentJob(string kind, string body)
+        private void AgentAutoloadCheck()
+        {
+            if (!int.TryParse(_config.GetString("agent_autoload_slot", "-1"), out int slot) || slot < 0) { _agentAutoloadDone = true; return; }
+            if (UnityEngine.Object.FindObjectOfType<Il2CppCMS.Scenes.Other.LoadResources>() == null
+                && UnityEngine.Object.FindObjectOfType<Il2CppCMS.Scenes.MainMenu.MainMenuManager>() == null) return;   // jeszcze nie ma tytułu ani menu
+            _agentAutoloadDone = true;
+            AddLog($"[AGENT] agent_autoload_slot = {slot}: loading that save.");
+            _bridge.EnqueueInternal("load", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["slot"] = slot.ToString() });
+        }
+
+        [HideFromIl2Cpp]
+        private void RunAgentJob(AgentBridge.Job job)
         {
             _agentActive = true;
             try
             {
-                if (kind == "command")
+                if (job.Kind == "command")
                 {
                     // Kilka linii = kilka komend po kolei, jak wpisane ręcznie
-                    foreach (string line in body.Replace("\r", "").Split('\n'))
+                    foreach (string line in job.Body.Replace("\r", "").Split('\n'))
                     {
                         string l = line.Trim();
                         if (l.Length == 0 || l.StartsWith("__")) continue;   // bez wewnętrznych komend UI
                         ExecuteCommand(l);
                     }
                 }
-                else if (kind == "eval")
-                {
-                    string[] codeLines = body.Trim().Split('\n');
-                    string firstLine = codeLines[0].Trim();
-                    if (firstLine.Length > 80) firstLine = firstLine.Substring(0, 80) + "...";
-                    AddLog($"[AGENT] eval: {firstLine}" + (codeLines.Length > 1 ? $"  (+{codeLines.Length - 1} lines)" : ""));
-                    if (_repl == null)
-                    {
-                        AddLog("[REPL] REPL is not active.");
-                        AddLog("[REPL] Enable 'repl_enabled' in Config panel and restart.");
-                    }
-                    else _repl.Evaluate(body);
-                }
+                else AgentTools.Execute(job, _agentHost);   // eval, screenshot, ui/*, wait, test, quit (AgentTools.cs)
             }
             finally { _agentActive = false; }
         }
@@ -1518,7 +1549,9 @@ namespace CMS2026SimpleConsole
                 sb.Append(",\"version\":").Append(AgentBridge.JsonStr(m.Version));
                 sb.Append(",\"loaded\":").Append(m.IsLoaded ? "true" : "false").Append('}');
             }
-            sb.Append("]}");
+            sb.Append(']');
+            AgentTools.AppendStatusExtras(sb);   // bridge, endpoints, sessionId, melons z datami DLL, graphics
+            sb.Append('}');
             return sb.ToString();
         }
 

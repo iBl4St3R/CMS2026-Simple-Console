@@ -1,9 +1,19 @@
-Unreleased
+Version 1.5.0
+New: Agent Bridge 2 (for modders who test with an AI coding agent)
+Screenshots of the game view (GET /screenshot).
+UI Toolkit and game menus (UGUI): find, click, type and press keys like a player (/ui/*, /ugui/*).
+Waiting for a scene, game ready, a log line of any mod, game time or frames (POST /wait).
+Logs of all mods (GET /melonlog); every response also includes MelonLoader lines and exceptions.
+Restart without help: save and quit (POST /quit), load a save slot (POST /load), camera shots by name (/cam).
+Mod self tests: ConsoleAPI.RegisterTest, run by the agent with POST /test.
+REPL helpers in every script: Args, Vars, Result, Async, RenderView, SaveTex, FindCar, MatInfo.
+/status shows whether the game is ready, a session id, mod DLL dates and graphics settings.
 New: Video Profiles (needs UITK Framework)
-Save your Video settings as named profiles and load them back. Open Settings > Video and press 1 (shown in the shortcut bar at the bottom) or type "videoprofiles" to open or close the panel. Type a name and click Save profile, or pick a profile from the list and click Apply to menu.
-Apply only changes the values shown in the Video tab. Nothing is saved until you press Save in the game menu yourself.
-Profiles are stored in Mods/CMS2026SimpleConsole/VideoProfiles/<name>.txt.
-The console still does not need UITK Framework. Without it the panel, the shortcut and the command are not available.
+Save Video settings as named profiles and load them back: Settings > Video, key 1 or "videoprofiles". Nothing is saved until you press Save in the game menu.
+New: summondelorian (just for fun)
+"delorian" calls the DeLorean Time Machine from Import Any Car; get in and press CapsLock to fly. "flycar" lets any car fly.
+Compatibility
+No changes to existing commands or APIs. Existing mods and scripts work as before.
 Version 1.4.0
 New: Agent Bridge (optional, OFF by default)
 Lets an AI coding agent on your PC (for example Claude Code) send console commands and C# REPL scripts to the running game and get the result back. Made for modders who test mods with an AI agent, so you no longer have to type every test command yourself.

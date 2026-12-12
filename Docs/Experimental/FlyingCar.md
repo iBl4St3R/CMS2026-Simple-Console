@@ -7,19 +7,26 @@ Eksperyment z 2026-11-29, sprawdzony w grze (CMS2027 Demo, Simple Console 1.4.0,
 - `flycar.cs`: tryb lotu (v2, płynny).
 - `flyfx.cs`: efekty przy szybkim locie + detektor przeszkód. Wymaga działającego `flycar.cs`.
 
-Uruchomienie: `runfile C:\Users\usmat\source\repos\CMS2026-Simple-Console\Docs\Experimental\flycar.cs`, potem to samo z `flyfx.cs` (albo `bash Scripts/game.sh eval <plik>`). Ponowne uruchomienie zastępuje poprzednią instancję.
+**Od 2026-12-12 tryb lotu jest w DLL konsoli** (`CMS2026 Simple Console/FlyCar.cs`, komenda `flycar`, uruchamiany też przez `summondelorian`), razem ze składaniem kół (`WheelFold.cs`: felga + tarcza/bęben, auto fizyczne i zaparkowane). `flycar.cs` zostaje jako skrypt do eksperymentów (bez tarcz w składaniu); obie wersje używają `__FlyCarFlag`, więc się zastępują.
+
+Uruchomienie skryptu: `runfile C:\Users\usmat\source\repos\CMS2026-Simple-Console\Docs\Experimental\flycar.cs`, potem to samo z `flyfx.cs` (albo `bash Scripts/game.sh eval <plik>`). Ponowne uruchomienie zastępuje poprzednią instancję.
 
 ## Sterowanie
 
 | Klawisz | Akcja |
 |---|---|
-| F9 (w aucie) | lot włącz / wyłącz (wyłączenie = grawitacja wraca, auto spada) |
+| CapsLock albo F9 (w aucie) | lot włącz / wyłącz (v6; wyłączenie = grawitacja wraca) |
+| opadanie nisko nad ziemię (bez Space) | lądowanie, zwykła jazda (od v4) |
 | W / S | przód / tył |
 | A / D | skręt (auto przechyla się) |
-| Space / Left Ctrl | góra / dół |
-| Left Shift | boost (95 m/s zamiast 38) |
+| Space / Left Ctrl | góra / dół (w zwykłej jeździe Space to ręczny gry) |
+| Left Shift | turbo (95 m/s zamiast 38; w jeździe turbo gry) |
 
-Wysiadka z auta wyłącza lot sama.
+Koła (v6): wysoko (ponad 2,5 m nad wysokością jazdy, `foldUp=`) składają się w 0,9 s (`foldSecs=`) o 90° wokół osi przód-tył, zewnętrzną stroną w dół, 0,08 m w górę i 0,15 m do środka (`tuck=`); poniżej 1,6 m (`foldDown=`) i po wyłączeniu lotu wracają. Felga (`Model/Wheels/<FL..RR>/<rim>`) przechodzi na ten czas pod własny punkt obrotu `__Fold<FL..RR>` (gra kręci i skręca `FL` itd.). Sprawdzone zrzutem na latającym aucie. Białe krążki poświaty pod kołami usunięte; w zawisie co 1,5 do 4 s krótki wyrzut dymu (też wysoko).
+
+Zawis (v6, 2026-12-12): auto prawie stojące w powietrzu (bez W/S, wolniej niż 8 m/s, ponad 0,8 m nad wysokością jazdy) kołysze się jak statek: falowanie w pionie z okresem ok. 5 s (ok. ±0,3 m), przechył na boki 2,5° i przód/tył 1,5°; `wobble=` skaluje (0 = wyłączone). Ściany mapy wyłącza sam skrypt.
+
+Wysiadka z auta wyłącza lot sama. v4 (2026-12-12): start i lądowanie same, dym odrzutu w dół spod kół i niebieska poświata przy starcie i zawisie; argumenty `hold=` (czas Space), `land=` (wysokość lądowania nad wysokością jazdy, 0,5 m), `smoke=0`. v6 (prośba użytkownika): start tylko CapsLock / F9, bo Space to ręczny, a Shift turbo w zwykłej jeździe (v4/v5 startowały przytrzymaniem Space / Shift); nos nie pochyla się od prędkości. Od v5 w locie niebieskie smugi z dysz Time Machine (bloki wentylów, ±0,365; 0,855; −2,26 w układzie korzenia; auto rozpoznawane po materiale `plutonium glow_iac`), w innych autach z tylnych świateł. Materiał dymu: `DustPuffParticle` (tylko gdy gra kurzy) albo `DustMote` (`Shader Graphs/ParticleUnlit`, alpha z koloru wierzchołków, więc każdy kłąb ma własny mesh).
 
 ## Jak to działa
 
@@ -45,7 +52,7 @@ Wysiadka z auta wyłącza lot sama.
 | `Garage_Exterior_Collider_1/_2` | podłoga/teren (y ≈ 0) | **nie ruszać**, inaczej spadanie pod mapę |
 | `PlayerVehiclePositionResetZone`, `PlayerPositionResetZone` | triggery 30–50 m pod mapą (reset po spadnięciu) | nie są ścianami |
 
-Wyłączenie (do przeładowania sceny):
+Wyłączenie (do przeładowania sceny; od 2026-12-12 robi to sam `flycar.cs` przy starcie skryptu i każdym starcie lotu, `DisableMapWalls`):
 
 ```csharp
 foreach (var n in new[] { "Garage_Exterior_Border_Collider", "Garage_Dock_Collider_1" }) { var g = GameObject.Find(n); if (g != null) foreach (var c in g.GetComponents<Collider>()) c.enabled = false; }

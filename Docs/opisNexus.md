@@ -6,7 +6,7 @@
 [center][color=orange][url=https://github.com/iBl4St3R/CMS2026-Simple-Console/releases][img]https://img.shields.io/badge/GitHub-Full%20Changelog-181717?style=for-the-badge&logo=github[/img][/url][/color][/center]
 
 [center]
-[color=skyblue][b]Version:[/b] 1.4.0[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
+[color=skyblue][b]Version:[/b] 1.5.0[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
 [/center]
 
 [color=yellow][b]□ NOTICE[/b][/color]
@@ -16,11 +16,16 @@
 
 [size=4][b]What is Simple Console?[/b][/size]
 
-A lightweight developer console built for Car Mechanic Simulator 2026. Toggle it with [b]F7[/b] at any time — in the garage, in the car, or in the menu.
+A lightweight developer console built for Car Mechanic Simulator 2027. Toggle it with [b]F7[/b] at any time: in the garage, in the car or in the menu.
 
 Supports C# REPL scripting, command history, Tab autocomplete, mod integration API, and a built-in config panel. Everything runs on UIToolkit with an IMGUI fallback.
 
-[color=orange][b]NEW in 1.4.0:[/b][/color] [b]Agent Bridge[/b], an optional local connection for AI coding agents (for example Claude Code). Your agent can test your mod in the running game by itself. See the [b]Agent Bridge[/b] section below. It is OFF by default, so players do not need to do anything.
+[color=orange][b]NEW in 1.5.0:[/b][/color]
+[list]
+[*][b]Agent Bridge 2[/b] for modders: your AI agent can now take screenshots, read and click the game UI, wait for events, read the logs of all mods, run mod self tests and even restart the game and load a save by itself. See the [b]Agent Bridge[/b] section below. Still OFF by default.[/*]
+[*][b]Video Profiles[/b]: save your Video settings as named profiles and load them back (Settings > Video, key [b]1[/b], needs UITK Framework).[/*]
+[*][b]summondelorian[/b]: a little something to relax, see below.[/*]
+[/list]
 
 [line]
 
@@ -28,8 +33,8 @@ Supports C# REPL scripting, command history, Tab autocomplete, mod integration A
 
 [list]
 [*]Car Mechanic Simulator 2027 (Demo or Full)[/*]
-[*]MelonLoader v0.7.2+_CMS2026_UITK_Framework v0.3.1+[/*]
-[*][url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5][/url][url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5]_CMS2026_UITK_Framework v0.3.1+[/url] (optional, for REPL scripts with UI) [/*]
+[*]MelonLoader v0.7.2+[/*]
+[*][url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5]_CMS2026_UITK_Framework v0.3.1+[/url] (optional, for REPL scripts with UI and Video Profiles)[/*]
 [/list]
 
 [line]
@@ -57,7 +62,6 @@ Place the [font=Courier New]CMS2026SimpleConsole.dll[/font] file directly into t
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -96,7 +100,7 @@ Place the [font=Courier New]_CMS2026_UITK_Framework.dll[/font] file into your [f
 🇩🇪 [b]Deutsch[/b]
 [spoiler]
 [b]Schritt 1: MelonLoader installieren[/b]
-Du brauchst die Modding-Basis. Installiere [url=https://melonwiki.xyz/]MelonLoader[/url] (v0.7.2 oder neuer)[[url=https://www.nexusmods.com/carmechanicsimulator2027/articles/23]Installation Guide[/url]] für Car Mechanic Simulator 2026, bevor du etwas anderes tust.
+Du brauchst die Modding-Basis. Installiere [url=https://melonwiki.xyz/]MelonLoader[/url] (v0.7.2 oder neuer)[[url=https://www.nexusmods.com/carmechanicsimulator2027/articles/23]Installation Guide[/url]] für Car Mechanic Simulator 2027, bevor du etwas anderes tust.
 [b]Schritt 2: Simple Console installieren[/b]
 Lade die neueste Version der Simple Console von dieser Seite herunter.
 Lege die Datei [font=Courier New]CMS2026SimpleConsole.dll[/font] direkt in den [font=Courier New]Mods[/font]-Ordner im Hauptverzeichnis des Spiels.
@@ -107,7 +111,6 @@ Lege die Datei [font=Courier New]CMS2026SimpleConsole.dll[/font] direkt in den [
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -157,7 +160,6 @@ Placez le fichier [font=Courier New]CMS2026SimpleConsole.dll[/font] directement 
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -207,7 +209,6 @@ Coloca el archivo [font=Courier New]CMS2026SimpleConsole.dll[/font] directamente
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -248,7 +249,7 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
 [b]第 1 步：安装 MelonLoader[/b]
 你需要先安装模组基础框架。在执行其他操作之前，请为《Car Mechanic Simulator 2027》安装 [url=https://melonwiki.xyz/]MelonLoader[/url]（v0.7.2 或更新版本）[[url=https://www.nexusmods.com/carmechanicsimulator2027/articles/23]Installation Guide[/url]]。
 [b]第 2 步：安装 Simple Console[/b]
-从本页面下载最新版本的 CMS 2026 Simple Console。
+从本页面下载最新版本的 Simple Console。
 将 [font=Courier New]CMS2026SimpleConsole.dll[/font] 文件直接放入游戏主目录下的 [font=Courier New]Mods[/font] 文件夹中。
 [code]
 📁 游戏目录
@@ -257,7 +258,6 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -298,7 +298,7 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
 [b]Krok 1: Zainstaluj MelonLoader[/b]
 Potrzebujesz bazy do modowania. Zainstaluj [url=https://melonwiki.xyz/]MelonLoader[/url] (v0.7.2 lub nowszy)[[url=https://www.nexusmods.com/carmechanicsimulator2027/articles/23]Installation Guide[/url]] dla Car Mechanic Simulator 2027, zanim zrobisz cokolwiek innego.
 [b]Krok 2: Zainstaluj Simple Console[/b]
-Pobierz najnowszą wersję CMS 2026 Simple Console z tej strony.
+Pobierz najnowszą wersję Simple Console z tej strony.
 Umieść plik [font=Courier New]CMS2026SimpleConsole.dll[/font] bezpośrednio w folderze [font=Courier New]Mods[/font] wewnątrz głównego katalogu gry.
 [code]
 📁 Folder gry
@@ -307,7 +307,6 @@ Umieść plik [font=Courier New]CMS2026SimpleConsole.dll[/font] bezpośrednio w 
        📁 CMS2026SimpleConsole
              📄 apiReadme.md
              📄 carspawner.cs
-             📄 horse.png
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
@@ -326,7 +325,7 @@ Rozpakuj pliki i umieść je w folderze [font=Courier New]UserLibs[/font] wewną
 
 
 [b]Krok 4: Zainstaluj framework UITK[/b]
-Pobierz najnowszy [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]CMS2026 UITK Framework[/url].
+Pobierz najnowszy [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url].
 Umieść plik [font=Courier New]_CMS2026_UITK_Framework.dll[/font] w swoim folderze [font=Courier New]Mods[/font].
 [code]
 📁 Folder gry
@@ -385,6 +384,9 @@ Umieść plik [font=Courier New]_CMS2026_UITK_Framework.dll[/font] w swoim folde
 [b]run / eval <C# code>[/b] — Execute C# code [i](REPL required)[/i]
 [b]runfile script.cs[/b] — Run script from mod folder [i](REPL required)[/i]
 [b]agent_bridge [on|confirm|off][/b] — Local connection for AI coding agents (see Agent Bridge below)
+[b]videoprofiles[/b] — Open or close the Video Profiles panel in Settings > Video [i](UITK Framework required)[/i]
+[b]summondelorian [gate][/b] — The DeLorean Time Machine flies to you, alias [font=Courier New]delorian[/font] [i](Import Any Car required)[/i]
+[b]flycar[/b] — Flight mode for any car you drive (CapsLock in the car)
 
 [line]
 
@@ -394,7 +396,7 @@ Two ready-to-use scripts are included, run them by typing their filename directl
 
 [size=3][b]perfmonitor.cs[/b][/size]
 
-Real-time performance overlay — FPS counter, frame time graph, and GPU utilization readout. Built on top of the [font=Courier New]GpuPdh[/font] helper that is available in every REPL script by default.
+Real-time performance overlay: FPS counter, frame time graph and GPU utilization readout. Built on top of the [font=Courier New]GpuPdh[/font] helper that is available in every REPL script by default.
 
 [center]
 [i]  [img]https://staticdelivery.nexusmods.com/mods/9031/images/2/2-1776255979-289547760.gif[/img] [/i][/center]
@@ -408,28 +410,46 @@ Real-time performance overlay — FPS counter, frame time graph, and GPU utiliza
 
 [size=3][b]carspawner.cs[/b][/size]
 
-Full car management panel — browse all available cars, spawn them into the garage, inspect live car data, and modify it in real time.
+Full car management panel: browse all available cars, spawn them into the garage, inspect live car data, and modify it in real time.
 
 
 [center][i][img]https://staticdelivery.nexusmods.com/mods/9031/images/2/2-1776255968-1370469461.gif[/img][/i][/center]
 
 [list]
 [*]One-click spawn into garage or parking[/*]
-[*]Live inspector — change color, dust level, and all individual part states on the fly[/*]
+[*]Live inspector: change color, dust level, and all individual part states on the fly[/*]
 [*]Parking lot list with remove[/*]
 [*]Type [font=Courier New]carspawner.cs[/font] in console to launch[/*]
 [/list]
 
 [line]
 
-[size=4][b]Agent Bridge (NEW in 1.4.0, for modders)[/b][/size]
+[size=4][b]summondelorian (just for fun)[/b][/size]
+
+[youtube]VIDEO_ID[/youtube]
+
+Type [font=Courier New]delorian[/font] and the DeLorean Time Machine from [b]Import Any Car[/b] flies to you, lands and waits. Get in, press [b]CapsLock[/b] and fly: [b]Space[/b] up, [b]Ctrl[/b] down, [b]Shift[/b] turbo, fly down low to drive again. [font=Courier New]flycar[/font] does the same for any car. Needs Import Any Car with the DeLorean DMC-12 installed.
+
+[line]
+
+[size=4][b]Agent Bridge (for modders, updated in 1.5.0)[/b][/size]
+[size=4][b][img width=777]https://staticdelivery.nexusmods.com/mods/9031/images/2/2-1796217923-206409514.gif[/img][/b][/size]
 
 [b]What is it?[/b]
-Agent Bridge connects Simple Console to an AI coding agent that runs on your own PC, for example [b]Claude Code[/b], Codex or Cursor. The agent can send console commands and C# REPL scripts to the running game and read the result by itself.
-
-Without it, testing a mod with an agent looks like this: the agent writes code, you start the game, you type the test commands, you copy the log back to the agent. With Agent Bridge the agent does the testing part on its own: it checks the game state, runs your mod commands, runs probe scripts and reads the console log. You only start the game and say what to test.
+Agent Bridge connects Simple Console to an AI coding agent that runs on your own PC, for example [b]Claude Code[/b], Codex or Cursor. The agent sends console commands and C# REPL scripts to the running game and reads the result by itself. You only start the game and say what to test.
 
 [color=yellow][b]If you only play the game, you do not need it.[/b][/color] Agent Bridge is OFF by default and changes nothing until you turn it on.
+
+[b]New in 1.5.0[/b]
+[list]
+[*][b]Screenshots[/b] of the game view (scale, crop, crop to a UI element, hide UI).[/*]
+[*][b]UI inspection and input[/b]: UI Toolkit and game menus (UGUI): find elements and texts, click, type and press keys like a player.[/*]
+[*][b]Waiting[/b] for a scene, the game being ready, a log line of any mod, game time, frames or a C# expression.[/*]
+[*][b]Logs of all mods[/b]: every response also carries the MelonLoader lines and exceptions from that request.[/*]
+[*][b]Restart without help[/b]: save and quit, load a save slot; camera shots saved by name survive a restart.[/*]
+[*][b]Mod self tests[/b]: register them with [font=Courier New]ConsoleAPI.RegisterTest[/font], the agent runs them.[/*]
+[*][b]REPL helpers[/b] in every script: [font=Courier New]Args[/font], [font=Courier New]Vars[/font], [font=Courier New]Result[/font], [font=Courier New]Async[/font], [font=Courier New]RenderView[/font] and more.[/*]
+[/list]
 
 [b]How it works[/b]
 [list]
@@ -445,48 +465,44 @@ Without it, testing a mod with an agent looks like this: the agent writes code, 
 [*]Press [b]F7[/b] and type [font=Courier New]agent_bridge on[/font]. Read the warning, then type [font=Courier New]agent_bridge confirm[/font].
 Or open the [b]Config[/b] panel and click the [b]Agent Bridge[/b] button twice (OFF, CONFIRM, ON).[/*]
 [*]For C# scripts the REPL must work: REPL Dependencies installed and [b]C# REPL[/b] enabled in Config. Console commands work without it.[/*]
-[*]Tell your agent how to reach the game. Copy the text below into your agent chat, or better into its project instructions file ([font=Courier New]CLAUDE.md[/font], [font=Courier New]AGENTS.md[/font] or similar) so it remembers it. Replace [font=Courier New]<GAME FOLDER>[/font] with your game folder.[/*]
+[*]Tell your agent how to reach the game. Copy the text below into its project instructions file ([font=Courier New]CLAUDE.md[/font], [font=Courier New]AGENTS.md[/font] or similar). Replace [font=Courier New]<GAME FOLDER>[/font] with your game folder.[/*]
 [*]Ask the agent to check the connection (it should call [font=Courier New]/status[/font]). From now on you can ask it to test your mod in the game.[/*]
 [/list]
 
 [spoiler]
 [code]
-## Testing in the running game (Simple Console Agent Bridge)
+## Testing in the running game (Simple Console Agent Bridge 1.5.0+)
 While Agent Bridge is on, the game listens on http://127.0.0.1:7891
 Token: read it from "<GAME FOLDER>/Mods/CMS2026SimpleConsole/agent_token.txt"
 (it changes every time the bridge starts) and send it in the header X-Agent-Token.
 
-GET  /status        console version, scene, game mode, game time, REPL ready, loaded mods
-POST /command       body = console command line (several lines = several commands);
-                    returns everything the command printed
-POST /eval          body = C# REPL script (same format as runfile scripts);
-                    returns output, compile errors with [script line N], exceptions
-GET  /log?since=N   console log lines from cursor N (since=-50 = last 50 lines)
+GET  /status              version, scene, ready (game ready to test), mods, endpoints
+POST /command             body = console command line(s); returns what they printed
+POST /eval                body = C# REPL script (same format as runfile scripts)
+GET  /log?since=N         console log from cursor N (since=-50 = last 50 lines)
+GET  /melonlog?since=N    MelonLoader log of all mods (&grep=, &mod=)
+GET  /screenshot          PNG of the game view (scale, crop, hideUi=1); returns path
+GET  /ui/find, /ui/tree   UI Toolkit elements; POST /ui/click, /ui/type, /ui/key
+GET  /ugui/find           texts in game menus; POST /ugui/click
+POST /wait                wait for ready=1, scene=, log=, melon=, frames=, gameTime=
+GET  /tests, POST /test   run self tests registered by mods
+POST /cam?action=save|restore&name=X   player position and view
+POST /quit?save=1, POST /load?slot=N   restart the game without the user
 
-Responses are JSON: {"ok":true,"output":[...],"errors":[...],"ms":12,"logCursor":345}
+Responses are JSON: {"ok":true,"output":[...],"errors":[...],"melon":[...],"exceptions":[...]}
 ok:false means something is in "errors" (unknown command, compile error, exception).
+Full endpoint list: README on https://github.com/iBl4St3R/CMS2026-Simple-Console
 
 Rules:
-- One request at a time. A request the game does not finish within 30 s returns
-  a timeout; its output still appears later in /log.
-- Body limit 256 KB. Use Print(...) in REPL scripts to return values.
-- Only console output is returned. MelonLogger output is in <GAME FOLDER>/MelonLoader/Latest.log.
-- Effects that happen later (coroutines, teleports, saving) show up in /log?since=<logCursor>.
-- After rebuilding a mod the game must be restarted: ask me to close it and start it through Steam.
+- One request at a time, 30 s limit, body limit 256 KB. Use Print(...) or Result(...) in scripts.
+- Before testing, wait for "ready": true in /status (or POST /wait ready=1).
+- After rebuilding a mod the game must be restarted (/status shows rebuiltSinceStart).
 - No token file or no answer: ask me to turn on Agent Bridge (agent_bridge on, then agent_bridge confirm).
 - Ask me before tests that change the game state (money, cars, saves).
-- Do not turn Agent Bridge off unless I ask.
-[/code]
+- Do not turn Agent Bridge off unless I ask.[/code]
 [/spoiler]
 
-[b]Example (Git Bash or any terminal with curl)[/b]
-[code]
-TOKEN=$(cat "<GAME FOLDER>/Mods/CMS2026SimpleConsole/agent_token.txt")
-curl -s -H "X-Agent-Token: $TOKEN" http://127.0.0.1:7891/status
-curl -s -H "X-Agent-Token: $TOKEN" -d "addmoney 5000" http://127.0.0.1:7891/command
-curl -s -H "X-Agent-Token: $TOKEN" --data-binary @probe.cs http://127.0.0.1:7891/eval
-curl -s -H "X-Agent-Token: $TOKEN" "http://127.0.0.1:7891/log?since=-50"[/code]
-A ready helper script for Git Bash ([font=Courier New]Scripts/game.sh[/font]: status, cmd, eval, log) is on [url=https://github.com/iBl4St3R/CMS2026-Simple-Console]GitHub[/url]. If your game is not in the default Steam folder, set [font=Courier New]GAME_DIR[/font] before using it.
+A ready helper script for Git Bash ([font=Courier New]Scripts/game.sh[/font]: status, cmd, eval, shot, ui, wait, test, restart and more) is on [url=https://github.com/iBl4St3R/CMS2026-Simple-Console]GitHub[/url]. If your game is not in the default Steam folder, set [font=Courier New]GAME_DIR[/font] before using it.
 
 [b]Keep it on between game starts[/b]
 By default the bridge turns itself off when the game closes. If you work with an agent every day, set [b]Turn Agent Bridge off when the game closes[/b] to OFF in the Config panel. It will then start by itself at every launch (the AGENT LINK ON mark is still shown).
@@ -504,8 +520,7 @@ Type [font=Courier New]agent_bridge off[/font], or click the button in Config, o
 [list]
 [*][b]Centered Cursor Bug:[/b]
 While driving, entering the game menu ([b]ESC[/b]) might cause the cursor to "stick" to the center of the screen.
-[b]Workaround:[/b] Simply open the console ([b]F7[/b]). This releases the cursor, allowing you to move it normally.
-[b]Status:[/b] This is a known issue within the console logic. It’s annoying but minor, and a fix will be included in the next version.[/*]
+[b]Workaround:[/b] Simply open the console ([b]F7[/b]). This releases the cursor, allowing you to move it normally.[/*]
 [/list]
 
 [size=4][b]Mod Integration[/b][/size]

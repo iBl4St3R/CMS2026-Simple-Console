@@ -28,12 +28,12 @@ cat > "$DIR/replcheck.csproj" <<EOF
 EOF
 
 {
-  printf 'using System;\nusing System.Linq;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\nusing Il2CppCMS.Player;\nusing Il2CppCMS.Scenes.Loader;\nusing Il2CppCMS.Player.Controller;\nusing Il2CppCMS.Core.Car;\nusing Il2CppCMS.SaveSystem.Containers.Car;\nusing Il2CppInterop.Runtime;\nusing UnityEngine.UI;\nusing System.Runtime.InteropServices;\n'
+  printf 'using System;\nusing System.Linq;\nusing UnityEngine;\nusing UnityEngine.SceneManagement;\nusing Il2CppCMS.Player;\nusing Il2CppCMS.Scenes.Loader;\nusing Il2CppCMS.Player.Controller;\nusing Il2CppCMS.Core.Car;\nusing Il2CppCMS.SaveSystem.Containers.Car;\nusing Il2CppInterop.Runtime;\nusing UnityEngine.UI;\nusing System.Runtime.InteropServices;\nusing static CMS2026SimpleConsole.AgentRepl;\n'
   printf 'public static class __Repl {\n public static Action<string> Print; public static Action<string> Log;\n public static void Execute() {\n'
   cat "$SCRIPT"
   printf '\n }\n}\n'
   printf 'namespace System.Runtime.CompilerServices { internal sealed class NullableAttribute : Attribute { public NullableAttribute(byte b){} public NullableAttribute(byte[] b){} } internal sealed class NullableContextAttribute : Attribute { public NullableContextAttribute(byte b){} } }\n'
 } > "$DIR/Wrapped.cs"
 
-# Numery linii w błędach: linia skryptu = linia w Wrapped.cs minus 15.
+# Numery linii w błędach: linia skryptu = linia w Wrapped.cs minus 16.
 cd "$DIR" && dotnet build -nologo -v q 2>&1 | grep -E "error|Kompil|Build succeeded|FAILED" | sed 's/ \[.*csproj\]//' | sort -u

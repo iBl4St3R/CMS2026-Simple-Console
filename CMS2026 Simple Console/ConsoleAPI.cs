@@ -91,6 +91,58 @@ namespace CMS2026SimpleConsole
                 yield return (kv.Key, kv.Value.Description);
         }
 
+        // ── Tests (Agent Bridge /test, since 1.5.0) ──────────────────────────────
+
+        internal sealed class TestEntry
+        {
+            public string Mod;
+            public string Name;
+            public Func<string> Run;                                // null result = pass, text = failure reason
+            public Func<System.Collections.IEnumerator> Routine;    // multi-frame; exception = failure
+        }
+
+        private static readonly List<TestEntry> _tests = new();
+
+        internal static List<TestEntry> GetTests() { lock (_tests) return new List<TestEntry>(_tests); }
+
+        /// <summary>
+        /// Register a self-test that an AI agent can run through Agent Bridge (POST /test?mod=...).
+        /// run returns null when the test passes, or a short failure reason. Called on the main thread.
+        /// Registering the same mod + name again replaces the test.
+        /// </summary>
+        public static bool RegisterTest(string mod, string name, Func<string> run)
+        {
+            if (string.IsNullOrWhiteSpace(mod) || string.IsNullOrWhiteSpace(name) || run == null) return false;
+            AddTest(new TestEntry { Mod = mod.Trim(), Name = name.Trim(), Run = run });
+            return true;
+        }
+
+        /// <summary>
+        /// Register a multi-frame self-test (coroutine, runs over several frames).
+        /// The test passes when the coroutine finishes; throw an exception to fail it (the message is the reason).
+        /// </summary>
+        public static bool RegisterTestRoutine(string mod, string name, Func<System.Collections.IEnumerator> routine)
+        {
+            if (string.IsNullOrWhiteSpace(mod) || string.IsNullOrWhiteSpace(name) || routine == null) return false;
+            AddTest(new TestEntry { Mod = mod.Trim(), Name = name.Trim(), Routine = routine });
+            return true;
+        }
+
+        /// <summary>Remove a registered test. Returns true if it existed.</summary>
+        public static bool UnregisterTest(string mod, string name)
+        {
+            lock (_tests) return _tests.RemoveAll(t => string.Equals(t.Mod, mod, StringComparison.OrdinalIgnoreCase) && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) > 0;
+        }
+
+        private static void AddTest(TestEntry e)
+        {
+            lock (_tests)
+            {
+                _tests.RemoveAll(t => string.Equals(t.Mod, e.Mod, StringComparison.OrdinalIgnoreCase) && string.Equals(t.Name, e.Name, StringComparison.OrdinalIgnoreCase));
+                _tests.Add(e);
+            }
+        }
+
 
 
 

@@ -1,6 +1,6 @@
 # CMS2026 Simple Console REPL: kontekst dla AI
 
-> Aktualne dla wersji 1.4.0 (2026-11-28), sprawdzone z `ReplEvaluator.cs`. Gra: Car Mechanic Simulator 2027 (Unity 6, IL2CPP, MelonLoader 0.7.2).
+> Aktualne dla wersji 1.5.0 (2026-12-12), sprawdzone z `ReplEvaluator.cs`. Gra: Car Mechanic Simulator 2027 (Unity 6, IL2CPP, MelonLoader 0.7.2).
 
 ## Jak skrypt jest uruchamiany
 
@@ -21,6 +21,7 @@ System, System.Linq, UnityEngine, UnityEngine.SceneManagement, UnityEngine.UI,
 System.Runtime.InteropServices, Il2CppCMS.Player, Il2CppCMS.Player.Controller,
 Il2CppCMS.Scenes.Loader, Il2CppCMS.Core.Car, Il2CppCMS.SaveSystem.Containers.Car,
 Il2CppInterop.Runtime
++ using static CMS2026SimpleConsole.AgentRepl   (od 1.5.0, pomocniki niżej)
 ```
 
 Do tego namespace'y zarejestrowane przez inne mody (`ReplEvaluator.RegisterNamespace`). **Brak** m.in. `System.Collections.Generic`, `System.Reflection`, `Il2Cpp`, `Il2CppCMS.Shared`, `MelonLoader`: pisz pełne nazwy (`System.Collections.Generic.List<int>`, `System.Reflection.BindingFlags.Public`, `Il2Cpp.CarDebug`, `MelonLoader.MelonCoroutines`).
@@ -39,6 +40,18 @@ GpuPdh.Cleanup();
 ```
 
 Helperów `Box()`, `IlCast<T>()`, `GetCarLoaders()`, `GetCarDebug()` z wcześniejszych wersji tego pliku **nie ma**.
+
+## Pomocniki AgentRepl (od 1.5.0, bez prefiksu)
+
+Klasa `CMS2026SimpleConsole.AgentRepl` (DLL konsoli jest w referencjach). Opis z przykładami: `Docs/AgentBridge_ForAgents.md` §3.
+
+- `Args`, `Arg("k", def)`, `ArgInt`, `ArgFloat`, `ArgBool`: argumenty z `/eval?k=v` (`game.sh eval plik.cs k=v`); poza Bridge puste.
+- `Vars["k"]`: słownik żywy między skryptami do restartu gry.
+- `OutDir`, `OutPath("plik")`: folder wyjścia (`--out` agenta, domyślnie `Mods/CMS2026SimpleConsole/AgentShots`).
+- `Result(obj)`: pole `result` (JSON) w odpowiedzi `/eval`.
+- `Async(IEnumerator)`, `Frames(n)`: korutyna; odpowiedź Bridge czeka na jej koniec. Funkcja lokalna `System.Collections.IEnumerator Go() { yield return Frames(2); }`, potem `Async(Go());`.
+- `RenderView(pos, lookAt, "plik.png", fov, w, h, frames)`, `SaveTex(tex, "plik.png", maxSize)`, `FindCar(carId)`, `MatInfo(material)`, `InGame`.
+- Nie nazywaj własnych funkcji lokalnych tak samo, jeśli chcesz użyć pomocnika (lokalna nazwa wygrywa).
 
 ## Wzorce
 

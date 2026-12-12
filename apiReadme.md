@@ -196,3 +196,18 @@ ConsoleAPI.RegisterMod(
 
 - Registering the same assembly name twice is silently ignored — the first registration wins.
 - If `version` is `null` and no `MelonInfo` attribute is found, the console falls back to the assembly version.
+---
+
+## Self tests for AI agents (since 1.5.0)
+
+Register small checks that an AI agent can run through Agent Bridge (`POST /test?mod=YourMod`) after every build. A test returns `null` when it passes, or a short reason when it fails. Tests run on the main thread.
+
+```csharp
+ConsoleAPI.RegisterTest("YourMod", "save_loads", () => MySave.Load() != null ? null : "save did not load");
+ConsoleAPI.RegisterTestRoutine("YourMod", "mail_arrives", () => MailRoutine());   // IEnumerator; throw to fail
+ConsoleAPI.UnregisterTest("YourMod", "save_loads");
+```
+
+By reflection: `api.GetMethod("RegisterTest", new[] { typeof(string), typeof(string), typeof(Func<string>) })?.Invoke(null, new object[] { "YourMod", "save_loads", (Func<string>)(() => null) });`
+
+Registering the same mod and name again replaces the test. Results appear in the console as `[TEST] PASS ...` or `[TEST] FAIL ...`.
