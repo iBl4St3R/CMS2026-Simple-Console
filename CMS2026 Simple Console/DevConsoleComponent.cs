@@ -247,6 +247,9 @@ namespace CMS2026SimpleConsole
                 return;
             }
 
+            // ── Video Profiles (tylko z UITK Framework; bez niego nic nie robi) ──
+            VideoProfiles.Tick(_renderer.IsVisible);
+
             // ── Standalone lock toggle ────────────────────────────────────────
             KeyCode standaloneKey = ParseKey(_config?.GetString("standalone_lock_key", "None"));
             if (standaloneKey != KeyCode.None && Input.GetKeyDown(standaloneKey))

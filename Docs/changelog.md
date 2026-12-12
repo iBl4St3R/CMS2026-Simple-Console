@@ -1,3 +1,9 @@
+Unreleased
+New: Video Profiles (needs UITK Framework)
+Save your Video settings as named profiles and load them back. Open Settings > Video and press 1 (shown in the shortcut bar at the bottom) or type "videoprofiles" to open or close the panel. Type a name and click Save profile, or pick a profile from the list and click Apply to menu.
+Apply only changes the values shown in the Video tab. Nothing is saved until you press Save in the game menu yourself.
+Profiles are stored in Mods/CMS2026SimpleConsole/VideoProfiles/<name>.txt.
+The console still does not need UITK Framework. Without it the panel, the shortcut and the command are not available.
 Version 1.4.0
 New: Agent Bridge (optional, OFF by default)
 Lets an AI coding agent on your PC (for example Claude Code) send console commands and C# REPL scripts to the running game and get the result back. Made for modders who test mods with an AI agent, so you no longer have to type every test command yourself.

@@ -25,6 +25,9 @@ The new **Mods Panel** automatically detects and lists installed mods. It pulls 
 * **Smart Autocomplete:** Press **Tab** to cycle through matching commands based on your current input.
 * **Command History:** Use **Up/Down arrows** to navigate through the last 200 executed commands.
 
+### 🎛 Video Profiles (needs UITK Framework)
+Save your Video settings as named profiles and load them back. Open Settings > Video and press **1** (shown in the shortcut bar) or type `videoprofiles`. Type a name and click Save profile, or pick a profile and click Apply to menu. Apply only changes the values in the Video tab, so press Save in the game menu yourself. Profiles are stored in `Mods/CMS2026SimpleConsole/VideoProfiles/`. Without UITK Framework this feature is off; the console itself does not need the framework.
+
 
 ---
 
@@ -88,6 +91,7 @@ Press **F7** to toggle the console :
 * `showparkingcars` – List cars on the parking lot
 * `removedemowalls` – Disable demo map restrictions
 * `agent_bridge [on|confirm|off]` – Local control port for AI agents (see Agent Bridge above)
+* `videoprofiles` – Open or close the Video Profiles panel in Settings > Video (needs UITK Framework)
 
 
 ---
