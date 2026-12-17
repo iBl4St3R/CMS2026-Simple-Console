@@ -143,7 +143,7 @@ namespace CMS2026SimpleConsole
             return _puffs.Count - 1;
         }
 
-        /// <summary>Smugi z dysz: Time Machine (DeLorean IAC ver 2) ma bloki wentylów nad tylnymi światłami (część meshu engine_cover_openable),
+        /// <summary>Smugi z dysz: Time Machine (DeLorean IAC, configVersion 2 do 4) ma bloki wentylów nad tylnymi światłami (część meshu engine_cover_openable),
         /// środki tylnych ścian w układzie korzenia auta (±0,365; 0,855; −2,26), zmierzone z wierzchołków 2026-12-12. Inne auta: tylne światła albo tył.</summary>
         private void SetupVents()
         {
@@ -156,7 +156,7 @@ namespace CMS2026SimpleConsole
             }
             if (best == null) return;
             var rends = best.GetComponentsInChildren<Renderer>(true);
-            if (rends.Any(x => x.gameObject.name == "engine_cover_openable" && x.sharedMaterials.Any(m => m != null && m.name.StartsWith("plutonium"))))
+            if (rends.Any(x => x.gameObject.name == "engine_cover_openable" && x.sharedMaterials.Any(m => m != null && (m.name.StartsWith("plutonium") || m.name.StartsWith("underbody4")))))   // v2: plutonium*, v3 ("Version 4"): bez niego, dysze w podsiatce underbody4 (sprawdzone 2026-12-17)
             {
                 _vents[0] = _rb.transform.InverseTransformPoint(best.TransformPoint(new Vector3(-0.365f, 0.855f, -2.26f)));
                 _vents[1] = _rb.transform.InverseTransformPoint(best.TransformPoint(new Vector3(0.365f, 0.855f, -2.26f)));

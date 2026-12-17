@@ -1,6 +1,6 @@
 # CMS 2026 Simple Console
 **Enhancing navigation, debugging, and mod interoperability for Car Mechanic Simulator 2026**
-![version](https://img.shields.io/badge/version-1.5.0-blue)
+![version](https://img.shields.io/badge/version-1.5.1-blue)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.2-green)
 ---
 

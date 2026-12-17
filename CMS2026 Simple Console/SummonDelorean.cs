@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CMS2026SimpleConsole
 {
     /// <summary>
-    /// Komenda summondelorian (2026-12-12, prośby użytkownika): DeLorean "Time Machine" (ImportAnyCar, wersja 2) przylatuje do gracza, z fioletowymi światłami.
+    /// Komenda summondelorian (2026-12-12, prośby użytkownika): DeLorean "Time Machine" (ImportAnyCar, configVersion 3, w oknie IAC "Version 4") przylatuje do gracza, z fioletowymi światłami.
     /// Gracz w hali garażu: wlot prawą skrajną bramą, lądowanie bokiem przed środkową bramą od środka (lewe drzwi do hali); po wejściu gracza autopilot
     /// wyprowadza auto lewą bramą (gracz nie steruje) i oddaje lot flycar.cs. Gracz na zewnątrz: auto ląduje 9 m przed nim (albo przed bramą: "gate"),
     /// blisko garażu lot nisko (ok. 1,6 m nad ziemią i przeszkodami), daleko wysoko; auto stojące w garażu najpierw wylatuje najbliższą bramą.
@@ -19,7 +19,7 @@ namespace CMS2026SimpleConsole
     {
         private const string CarId = "car_delorean-deadbob777";
         private const string IacFolder = "2583260605";             // DeLorean DMC-12 (IAC) w Mods/ImportAnyCar/Cars
-        private const int CarVersion = 2;                          // wersja "Time Machine" (config2.txt), prośba użytkownika 2026-12-12
+        private const int CarVersion = 3;                          // configVersion 3 = "Version 4" w oknie ImportAnyCar (Time Machine, config3.txt), prośba użytkownika 2026-12-17 (wcześniej 2)
         private static readonly Vector3 GarageGate = new Vector3(-5.4f, 0f, 17f);  // plac przed środkową bramą garażu (sprawdzone raycastem)
         private static readonly Vector3 GarageCenter = new Vector3(-6f, 0f, 10f);
         private static readonly float[] GateX = { -12f, -6f, 0f };  // bramy garażu: lewa, środkowa, prawa skrajna (ściana z ≈ 10, otwory 3 m), raycast 2026-12-12

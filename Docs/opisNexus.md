@@ -6,12 +6,11 @@
 [center][color=orange][url=https://github.com/iBl4St3R/CMS2026-Simple-Console/releases][img]https://img.shields.io/badge/GitHub-Full%20Changelog-181717?style=for-the-badge&logo=github[/img][/url][/color][/center]
 
 [center]
-[color=skyblue][b]Version:[/b] 1.5.0[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
+[color=skyblue][b]Version:[/b] 1.5.1[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
 [/center]
 
 [color=yellow][b]□ NOTICE[/b][/color]
 [quote]Once the full game is available to play, this tool will no longer support the demo in any capacity.[/quote]
-
 [line]
 
 [size=4][b]What is Simple Console?[/b][/size]
@@ -26,7 +25,12 @@ Supports C# REPL scripting, command history, Tab autocomplete, mod integration A
 [*][b]Video Profiles[/b]: save your Video settings as named profiles and load them back (Settings > Video, key [b]1[/b], needs UITK Framework).[/*]
 [*][b]summondelorian[/b]: a little something to relax, see below.[/*]
 [/list]
+[line]
 
+[size=4][b]Roadmap[/b][/size]
+One shared roadmap for all my CMS2027 mods. The picture shows the current stage, click it to open the full interactive roadmap.
+[center][url=https://ibl4st3r.github.io/CMS2027ModdingRoadmap/Roadmap.html][img]https://raw.githubusercontent.com/iBl4St3R/CMS2027ModdingRoadmap/refs/heads/main/GLOBAL.png[/img][/url]
+[url=https://ibl4st3r.github.io/CMS2027ModdingRoadmap/Roadmap.html][b]Open the roadmap[/b][/url][/center]
 [line]
 
 [size=4][b]Requirements[/b][/size]
@@ -36,7 +40,6 @@ Supports C# REPL scripting, command history, Tab autocomplete, mod integration A
 [*]MelonLoader v0.7.2+[/*]
 [*][url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5]_CMS2026_UITK_Framework v0.3.1+[/url] (optional, for REPL scripts with UI and Video Profiles)[/*]
 [/list]
-
 [line]
 
 [size=4][b]Basic Installation[/b][/size]
@@ -65,7 +68,6 @@ Place the [font=Courier New]CMS2026SimpleConsole.dll[/font] file directly into t
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]Step 3: Install REPL Dependencies[/b] [color=red](Mandatory for scripts)[/color]
 Download the [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]Optional REPL Dependencies[/url] file from the mod page.
 Extract the files and place them into the [font=Courier New]UserLibs[/font] folder inside your game directory.
@@ -78,7 +80,6 @@ Extract the files and place them into the [font=Courier New]UserLibs[/font] fold
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]Step 4: Install the UITK Framework[/b]
 Download the latest [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url].
 Place the [font=Courier New]_CMS2026_UITK_Framework.dll[/font] file into your [font=Courier New]Mods[/font] folder.
@@ -86,7 +87,6 @@ Place the [font=Courier New]_CMS2026_UITK_Framework.dll[/font] file into your [f
 📁 Game Folder
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]Step 5: Run the Scripts in-game![/b]
 [list=1]
@@ -114,7 +114,6 @@ Lege die Datei [font=Courier New]CMS2026SimpleConsole.dll[/font] direkt in den [
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]Schritt 3: REPL-Abhängigkeiten installieren[/b] [color=red](Pflicht für Skripte)[/color]
 Lade die [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]optionalen REPL-Abhängigkeiten[/url] von der Mod-Seite herunter.
 Entpacke die Dateien und lege sie in den [font=Courier New]UserLibs[/font]-Ordner im Spielverzeichnis.
@@ -127,7 +126,6 @@ Entpacke die Dateien und lege sie in den [font=Courier New]UserLibs[/font]-Ordne
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]Schritt 4: UITK Framework installieren[/b]
 Lade das neueste [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url] herunter.
 Lege die Datei [font=Courier New]_CMS2026_UITK_Framework.dll[/font] in deinen [font=Courier New]Mods[/font]-Ordner.
@@ -135,7 +133,6 @@ Lege die Datei [font=Courier New]_CMS2026_UITK_Framework.dll[/font] in deinen [f
 📁 Spielordner
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]Schritt 5: Skripte im Spiel ausführen![/b]
 [list=1]
@@ -163,7 +160,6 @@ Placez le fichier [font=Courier New]CMS2026SimpleConsole.dll[/font] directement 
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]Étape 3 : Installer les dépendances REPL[/b] [color=red](Obligatoire pour les scripts)[/color]
 Téléchargez le fichier des [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]dépendances REPL optionnelles[/url] depuis la page du mod.
 Extrayez les fichiers et placez-les dans le dossier [font=Courier New]UserLibs[/font] de votre répertoire de jeu.
@@ -176,7 +172,6 @@ Extrayez les fichiers et placez-les dans le dossier [font=Courier New]UserLibs[/
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]Étape 4 : Installer le framework UITK[/b]
 Téléchargez le dernier [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url].
 Placez le fichier [font=Courier New]_CMS2026_UITK_Framework.dll[/font] dans votre dossier [font=Courier New]Mods[/font].
@@ -184,7 +179,6 @@ Placez le fichier [font=Courier New]_CMS2026_UITK_Framework.dll[/font] dans votr
 📁 Dossier du jeu
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]Étape 5 : Lancer les scripts en jeu ![/b]
 [list=1]
@@ -212,7 +206,6 @@ Coloca el archivo [font=Courier New]CMS2026SimpleConsole.dll[/font] directamente
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]Paso 3: Instalar las dependencias REPL[/b] [color=red](Obligatorio para los scripts)[/color]
 Descarga el archivo de [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]dependencias REPL opcionales[/url] desde la página del mod.
 Extrae los archivos y colócalos en la carpeta [font=Courier New]UserLibs[/font] dentro del directorio del juego.
@@ -225,7 +218,6 @@ Extrae los archivos y colócalos en la carpeta [font=Courier New]UserLibs[/font]
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]Paso 4: Instalar el framework UITK[/b]
 Descarga el último [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url].
 Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu carpeta [font=Courier New]Mods[/font].
@@ -233,7 +225,6 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
 📁 Carpeta del juego
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]Paso 5: ¡Ejecutar los scripts en el juego![/b]
 [list=1]
@@ -261,7 +252,6 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]第 3 步：安装 REPL 依赖项[/b] [color=red]（运行脚本必需）[/color]
 从模组页面下载 [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]可选 REPL 依赖项[/url] 文件。
 解压文件并将其放入游戏目录下的 [font=Courier New]UserLibs[/font] 文件夹中。
@@ -274,7 +264,6 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]第 4 步：安装 UITK 框架[/b]
 下载最新版本的 [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url]。
 将 [font=Courier New]_CMS2026_UITK_Framework.dll[/font] 文件放入你的 [font=Courier New]Mods[/font] 文件夹中。
@@ -282,7 +271,6 @@ Coloca el archivo [font=Courier New]_CMS2026_UITK_Framework.dll[/font] en tu car
 📁 游戏目录
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]第 5 步：在游戏中运行脚本！[/b]
 [list=1]
@@ -310,7 +298,6 @@ Umieść plik [font=Courier New]CMS2026SimpleConsole.dll[/font] bezpośrednio w 
              📄 PerfMonitor.cs
              📄 SampleScript.cs[/code]
 
-
 [b]Krok 3: Zainstaluj zależności REPL[/b] [color=red](Wymagane do skryptów)[/color]
 Pobierz plik [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/2?tab=files&file_id=16]opcjonalnych zależności REPL[/url] ze strony moda.
 Rozpakuj pliki i umieść je w folderze [font=Courier New]UserLibs[/font] wewnątrz katalogu gry.
@@ -323,7 +310,6 @@ Rozpakuj pliki i umieść je w folderze [font=Courier New]UserLibs[/font] wewną
        📄 System.Reflection.Metadata.dll
        📄 System.Runtime.CompilerServices.Unsafe.dll[/code]
 
-
 [b]Krok 4: Zainstaluj framework UITK[/b]
 Pobierz najnowszy [url=https://www.nexusmods.com/carmechanicsimulator2027/mods/5?tab=files]UITK Framework[/url].
 Umieść plik [font=Courier New]_CMS2026_UITK_Framework.dll[/font] w swoim folderze [font=Courier New]Mods[/font].
@@ -331,7 +317,6 @@ Umieść plik [font=Courier New]_CMS2026_UITK_Framework.dll[/font] w swoim folde
 📁 Folder gry
 ┗ 📁 Mods
        📄 _CMS2026_UITK_Framework.dll[/code]
-
 
 [b]Krok 5: Uruchom skrypty w grze![/b]
 [list=1]
@@ -407,7 +392,6 @@ Real-time performance overlay: FPS counter, frame time graph and GPU utilization
 [*]Spike detection[/*]
 [*]Type [font=Courier New]perfmonitor.cs[/font] in console to launch[/*]
 [/list]
-
 [size=3][b]carspawner.cs[/b][/size]
 
 Full car management panel: browse all available cars, spawn them into the garage, inspect live car data, and modify it in real time.
@@ -421,12 +405,11 @@ Full car management panel: browse all available cars, spawn them into the garage
 [*]Parking lot list with remove[/*]
 [*]Type [font=Courier New]carspawner.cs[/font] in console to launch[/*]
 [/list]
-
 [line]
 
 [size=4][b]summondelorian (just for fun)[/b][/size]
 
-[youtube]VIDEO_ID[/youtube]
+[youtube]PAeyEYLTwkw[/youtube]
 
 Type [font=Courier New]delorian[/font] and the DeLorean Time Machine from [b]Import Any Car[/b] flies to you, lands and waits. Get in, press [b]CapsLock[/b] and fly: [b]Space[/b] up, [b]Ctrl[/b] down, [b]Shift[/b] turbo, fly down low to drive again. [font=Courier New]flycar[/font] does the same for any car. Needs Import Any Car with the DeLorean DMC-12 installed.
 
@@ -450,7 +433,6 @@ Agent Bridge connects Simple Console to an AI coding agent that runs on your own
 [*][b]Mod self tests[/b]: register them with [font=Courier New]ConsoleAPI.RegisterTest[/font], the agent runs them.[/*]
 [*][b]REPL helpers[/b] in every script: [font=Courier New]Args[/font], [font=Courier New]Vars[/font], [font=Courier New]Result[/font], [font=Courier New]Async[/font], [font=Courier New]RenderView[/font] and more.[/*]
 [/list]
-
 [b]How it works[/b]
 [list]
 [*]The console opens a small local server on [font=Courier New]127.0.0.1:7891[/font]. Only programs on your own computer can reach it, never your network or the internet.[/*]
@@ -458,7 +440,6 @@ Agent Bridge connects Simple Console to an AI coding agent that runs on your own
 [*]While it is on, the console title shows [color=orange][b]● AGENT LINK ON[/b][/color] and every agent action is printed in the console log with the [font=Courier New][AGENT][/font] tag, so you always see what the agent does.[/*]
 [*]The game keeps running when it is in the background (alt tab), so the agent can work while you are in your code editor.[/*]
 [/list]
-
 [b]How to connect your agent[/b]
 [list=1]
 [*]Start the game through Steam and load your garage.[/*]
@@ -468,7 +449,6 @@ Or open the [b]Config[/b] panel and click the [b]Agent Bridge[/b] button twice (
 [*]Tell your agent how to reach the game. Copy the text below into its project instructions file ([font=Courier New]CLAUDE.md[/font], [font=Courier New]AGENTS.md[/font] or similar). Replace [font=Courier New]<GAME FOLDER>[/font] with your game folder.[/*]
 [*]Ask the agent to check the connection (it should call [font=Courier New]/status[/font]). From now on you can ask it to test your mod in the game.[/*]
 [/list]
-
 [spoiler]
 [code]
 ## Testing in the running game (Simple Console Agent Bridge 1.5.0+)
@@ -476,18 +456,18 @@ While Agent Bridge is on, the game listens on http://127.0.0.1:7891
 Token: read it from "<GAME FOLDER>/Mods/CMS2026SimpleConsole/agent_token.txt"
 (it changes every time the bridge starts) and send it in the header X-Agent-Token.
 
-GET  /status              version, scene, ready (game ready to test), mods, endpoints
-POST /command             body = console command line(s); returns what they printed
-POST /eval                body = C# REPL script (same format as runfile scripts)
-GET  /log?since=N         console log from cursor N (since=-50 = last 50 lines)
-GET  /melonlog?since=N    MelonLoader log of all mods (&grep=, &mod=)
-GET  /screenshot          PNG of the game view (scale, crop, hideUi=1); returns path
-GET  /ui/find, /ui/tree   UI Toolkit elements; POST /ui/click, /ui/type, /ui/key
-GET  /ugui/find           texts in game menus; POST /ugui/click
-POST /wait                wait for ready=1, scene=, log=, melon=, frames=, gameTime=
-GET  /tests, POST /test   run self tests registered by mods
-POST /cam?action=save|restore&name=X   player position and view
-POST /quit?save=1, POST /load?slot=N   restart the game without the user
+GET  /status              version, scene, ready (game ready to test), mods, endpoints
+POST /command             body = console command line(s); returns what they printed
+POST /eval                body = C# REPL script (same format as runfile scripts)
+GET  /log?since=N         console log from cursor N (since=-50 = last 50 lines)
+GET  /melonlog?since=N    MelonLoader log of all mods (&grep=, &mod=)
+GET  /screenshot          PNG of the game view (scale, crop, hideUi=1); returns path
+GET  /ui/find, /ui/tree   UI Toolkit elements; POST /ui/click, /ui/type, /ui/key
+GET  /ugui/find           texts in game menus; POST /ugui/click
+POST /wait                wait for ready=1, scene=, log=, melon=, frames=, gameTime=
+GET  /tests, POST /test   run self tests registered by mods
+POST /cam?action=save|restore&name=X   player position and view
+POST /quit?save=1, POST /load?slot=N   restart the game without the user
 
 Responses are JSON: {"ok":true,"output":[...],"errors":[...],"melon":[...],"exceptions":[...]}
 ok:false means something is in "errors" (unknown command, compile error, exception).
@@ -512,7 +492,6 @@ Type [font=Courier New]agent_bridge off[/font], or click the button in Config, o
 
 [color=red][b]Safety[/b][/color]
 [quote]While Agent Bridge is on, any program on this computer that can read the token file can run console commands and C# code in your game. Turn it on only when you work with an agent, turn it off when you are done, and never share [font=Courier New]agent_token.txt[/font]. Make a backup of your save before letting an agent run tests that change the game.[/quote]
-
 [line]
 
 [size=5][b]KNOWN BUGS[/b][/size]
@@ -522,7 +501,6 @@ Type [font=Courier New]agent_bridge off[/font], or click the button in Config, o
 While driving, entering the game menu ([b]ESC[/b]) might cause the cursor to "stick" to the center of the screen.
 [b]Workaround:[/b] Simply open the console ([b]F7[/b]). This releases the cursor, allowing you to move it normally.[/*]
 [/list]
-
 [size=4][b]Mod Integration[/b][/size]
 
 Other mods can register commands and appear in the Mods panel without a hard dependency:

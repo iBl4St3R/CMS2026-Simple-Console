@@ -5,8 +5,8 @@
 var CI = System.Globalization.CultureInfo.InvariantCulture;
 var old = GameObject.Find("__GarageShow"); if (old != null) UnityEngine.Object.Destroy(old);
 var flag = new GameObject("__GarageShow");
-// DeLorean "Time Machine" = wersja 2 folderu IAC 2583260605 (iac_spawn 2583260605:2); ver=0 to zwykły
-int wantVer = ArgInt("ver", 2);
+// DeLorean "Time Machine" = configVersion 3 folderu IAC 2583260605 (iac_spawn 2583260605:3, w oknie IAC "Version 4"; od 2026-12-17, wcześniej 2); ver=0 to zwykły
+int wantVer = ArgInt("ver", 3);
 Il2CppCMS.Core.Car.CarLoader car = null;
 foreach (var cl in UnityEngine.Object.FindObjectsOfType<Il2CppCMS.Core.Car.CarLoader>()) if (cl != null && cl.CarID == "car_delorean-deadbob777" && cl.configVersion == wantVer && cl.GetModel() != null) car = cl;
 if (car == null) { Print("no DeLorean ver " + wantVer + ": run iac_spawn 2583260605:" + wantVer + " first"); UnityEngine.Object.Destroy(flag); return; }

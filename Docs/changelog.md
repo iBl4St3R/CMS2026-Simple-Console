@@ -1,3 +1,9 @@
+Version 1.5.1
+Fixed
+"delorian" / "summondelorian" now uses the DeLorean Time Machine shown as Version 4 in the Import Any Car window. The one already in your garage flies to you instead of a second car being spawned; if there is none, Version 4 is spawned.
+Flying the Version 4 Time Machine: the light trails come from the rear vents again (they came from the tail lights).
+Compatibility
+No changes to commands, APIs or the REPL template.
 Version 1.5.0
 New: Agent Bridge 2 (for modders who test with an AI coding agent)
 Screenshots of the game view (GET /screenshot).
