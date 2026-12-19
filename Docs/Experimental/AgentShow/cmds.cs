@@ -1,4 +1,4 @@
-// cmds.cs: komendy konsoli dopisane przez agenta w locie (do keyframe'ów GlideRail)
+// cmds.cs: komendy konsoli dopisane przez agenta w locie (do keyframe'ów GlideRail). Zmienia stan: rejestruje komendy claude_*, które zmieniają czas gry i światła aut oraz tworzą obiekty w scenie.
 var ids = new[] { "car_ferrarif50-deadbob777", "car_mclarenf1-deadbob777", "car_lamborghinicountach", "car_veyron", "car_delorean-deadbob777" };
 Vars["showIds"] = ids;
 System.Collections.IEnumerator Sunset(int fromMin, int toMin, float secs)

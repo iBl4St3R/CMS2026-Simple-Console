@@ -8,7 +8,7 @@
 - Goal działa: usuń go, wniosek do `Docs/Design/` albo `Docs/Research/`. Nie działa: poprawka z nowym goalem albo wpis w `Docs/BACKLOG.md`. Brak danych: zostaje.
 - Przed testem: zamknij grę, zbuduj w VS (DLL kopiuje się sam), uruchom grę.
 
-Następny numer: **G25**
+Następny numer: **G27**
 
 ## Agent Bridge (1.4.0, 2026-11-28)
 
@@ -25,6 +25,11 @@ Reszta etapu 2 sprawdzona przez agenta w grze (`Docs/Design/agentBridge.md` §7)
 - **G16** Agent: `game.sh shot hideUi=1` przy otwartym panelu frameworka: panelu nie ma na zrzucie, a po zrzucie panel znowu widać. UA:
 - **G17** Agent: `game.sh shot rt=<nazwa>` dla monitora world-space (BlastCoreOS, jeśli renderuje do RenderTexture): PNG z samym ekranem monitora. OUA:
 - **G18** Agent: `game.sh cmd "addtime 2"` w trakcie `game.sh wait gameTime=<za godzinę>`: nie da się (jedno żądanie naraz), więc test przez `timescale` albo czekanie w grze; `wait gameTime=` kończy się `met:true` o czasie. OUA:
+
+## Pełny zapis (1.5.2, 2026-12-18)
+
+- **G25** Kup część z dostawą, wpisz `save` (w logu `[Save] Game saved (… ms).`), wyjdź bez zapisu i wczytaj: paczka jest, zegar się zgadza. UA:
+- **G26** (po przebudowie DLL z 2026-12-18 wieczór) `resetscene`: w logu `[Save] Game saved`, potem ekran ładowania i garaż z tymi samymi autami i zegarem. `game.sh quit save`: najpierw zapis, potem wyjście. Sama metoda przeładowania sprawdzona przez REPL. OUA:
 
 ## summondelorian (2026-12-12, prośba użytkownika)
 

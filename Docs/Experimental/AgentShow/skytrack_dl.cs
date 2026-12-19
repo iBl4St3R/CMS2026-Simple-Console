@@ -1,3 +1,4 @@
+// skytrack_dl.cs: Sky Track dla lotu DeLoreana (kopia skytrack_path.cs, checkpointy z korzenia DeLoreana). Zmienia stan: tworzy w scenie pierścienie i HUD, auta nie rusza.
 Vector3 vel = Vector3.zero; float lastMoveT = 0f;
 // Sky Track (nagrana ścieżka): pierścienie stawiane na ścieżce z flightpath.csv (nagranie flyrec.cs, F3).
 // Pierwszy pierścień ok. 2,5 s po starcie nagrania (po przejściu odtwarzania z pozycji gracza), potem co ~60 m, meta przy końcu.

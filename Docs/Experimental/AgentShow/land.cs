@@ -1,4 +1,4 @@
-// land.cs: DeLorean podlatuje i ląduje w punkcie (x, z), przodem w stronę yaw (stopnie). Smugi z tylnych świateł w locie.
+// land.cs: DeLorean podlatuje i ląduje w punkcie (x, z), przodem w stronę yaw (stopnie). Smugi z tylnych świateł w locie. Zmienia stan: przesuwa auto na stałe.
 // game.sh eval land.cs x=-5.4 z=17 yaw=180 secs=9 [car=car_delorean-deadbob777]
 var car = FindCar(Arg("car", "car_delorean-deadbob777")); if (car == null) { Print("no car"); return; }
 var root = car.GetModel().transform.parent;

@@ -1,4 +1,4 @@
-// photos.cs: 4 rendery aut z wyliczonych kątów -> panel galerii (Vars["gallery"]); mode=clear usuwa
+// photos.cs: 4 rendery aut z wyliczonych kątów -> panel galerii (Vars["gallery"]); mode=clear usuwa. Tylko odczyt gry; tworzy własny panel UI i pliki PNG w OutDir.
 if (Vars.ContainsKey("gallery")) { (Vars["gallery"] as CMS2026UITKFramework.UIPanel)?.Destroy(); Vars.Remove("gallery"); }
 if (Arg("mode", "") == "clear") return;
 var ids = new[] { "car_ferrarif50-deadbob777", "car_mclarenf1-deadbob777", "car_lamborghinicountach", "car_veyron", "car_delorean-deadbob777" };

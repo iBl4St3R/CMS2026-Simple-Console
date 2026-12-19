@@ -1,4 +1,4 @@
-// Sky Track: pierścienie w powietrzu nad mapą (garaż -> port -> dźwigi -> kontenerowiec -> powrót), timer, HUD, hitboxy.
+// Sky Track: pierścienie w powietrzu nad mapą (garaż -> port -> dźwigi -> kontenerowiec -> powrót), timer, HUD, hitboxy. Zmienia stan: tworzy w scenie pierścienie i HUD, auta nie rusza.
 // Przelot przez środek następnego pierścienia = checkpoint. Uderzenie w ramę = segmenty odpadają, +2 s kary.
 // F10 = restart wyścigu, F6 = pokaż/ukryj HUD. Usunięcie: obiekt "__SkyTrack" (skrypt skytrack_stop) albo zmiana sceny.
 var oldTrack = GameObject.Find("__SkyTrack");

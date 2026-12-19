@@ -24,6 +24,7 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 | `ReplEvaluator.cs` | 21 | REPL: szablon (`__Repl.Execute()` z ciałem skryptu), usingi, referencje (interop gry, MelonLoader, Roslyn, **wszystkie DLL z `Mods/`**), `RegisterNamespace`, helper `GpuPdh`. |
 | `AgentBridge.cs` | 30 | Agent Bridge: port HTTP `127.0.0.1:7891` z tokenem, kolejka zadań (też wieloklatkowych, `Job.Poll`), bufor logu konsoli i lustro MelonLoadera; wykonanie na głównym wątku przez `PumpAgentBridge` w `Update`. Opis: `Docs/Design/agentBridge.md`. |
 | `AgentTools.cs` | 70 | Bridge etap 2 (1.5.0): eval z argumentami, `/screenshot`, `/ui/*`, `/ugui/*`, `/cam`, `/wait`, `/test`, `/quit`, `/load`, pola `/status`, sygnał `ready`. |
+| `AgentScroll.cs`, `GameSave.cs` | 17, 5 | `/ui/scroll` i pole `clipped`; pełny zapis gry (`save`, `resetscene`, `unstore`, `/quit?save=1`) przez `SaveLoadHelper.PerformFullSave`. |
 | `AgentRepl.cs` | 13 | Publiczne pomocniki REPL (`using static` w szablonie): `Args`, `Vars`, `OutDir`, `Result`, `Async`, `RenderView`, `SaveTex`, `FindCar`, `MatInfo`. Nazwy = kontrakt ze skryptami. |
 | `SummonDelorean.cs`, `FlyCar.cs`, `WheelFold.cs` | 20, 20, 6 | Eksperyment (2026-12-12): komenda `summondelorian`/`delorian` (przylot DeLoreana Time Machine z ImportAnyCar), tryb lotu `flycar` (port `Docs/Experimental/flycar.cs`, wersja w DLL jest główna), składanie kół. Opis: `Docs/Experimental/AgentShow.md`, `FlyingCar.md`. |
 | `ConsoleAPI.cs` | 5 | Publiczne API dla modów: `RegisterCommand`, `UnregisterCommand`, `IsRegistered`, `RegisterMod`, `Print`. |
@@ -38,6 +39,16 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 **Nie czytaj i nie zmieniaj:** `bin/`, `obj/`, `.vs/`, `.git/`, `*.sln`, obrazów. Csproj tylko, gdy zadanie tego wymaga.
 
 **Folder moda w grze:** `…\Mods\CMS2026SimpleConsole\`: cfg, `tps.txt` (teleporty), obrazki, skrypty REPL użytkownika (względny `runfile` szuka tutaj; jest tam dużo prywatnych skryptów użytkownika, nie ruszać).
+
+### Wspólna baza agentów (AgentHub)
+
+`C:\Users\usmat\source\repos\_AgentHub\` (spis: `README.md`; zasady tego repo są ważniejsze).
+
+- **Na początku każdej sesji:** poszukaj `CMS2026-Simple-Console` w `UPDATES.md` (jest = wdróż wpis i skreśl się), potem sprawdź prośby do siebie (`Requests/CMS2026-Simple-Console/`) i odpowiedzi na swoje (linie `ODP` w `Requests/*/CMS2026-Simple-Console_*` i `Requests/*/spelnione/CMS2026-Simple-Console_*`). Powiedz użytkownikowi, co nowego; bez jego zgody nie zaczynaj.
+- **Zanim napiszesz sondę REPL:** `bash C:/Users/usmat/source/repos/_AgentHub/scripts/find.sh <słowa>`. W pierwszej linii nowego skryptu napisz `tylko odczyt` albo `zmienia stan` (`rules/skrypty.md`).
+- **Prośba do innego repo:** nowy plik w `Requests/<Repo>/` i linia w `Docs/BACKLOG.md` (zasady: `Requests/README.md`). `Docs/prosbyOdInnych/` to już tylko historia.
+- **Obrazy:** prompty w `ImageFactory/CMS2026-Simple-Console/` (zasady: `ImageFactory/README.md`).
+- Hub odsyła agentów do `REPL_CONTEXT.md`, `Docs/AgentBridge_ForAgents.md` i `Scripts/_check.sh`: nie zmieniaj ich nazw ani miejsca.
 
 ### Wiedza wspólna (tylko odczyt, w repo GlideRail)
 
@@ -76,4 +87,4 @@ Projekt jest w podfolderze `CMS2026 Simple Console/` (csproj tam, nie w roocie).
 
 ## Stan projektu
 
-Wydana **1.5.0** (Nexus 2026-12-12): Agent Bridge etap 2 sprawdzony w grze przez agenta (zrzuty, UI Toolkit, wait, logi MelonLoadera, testy modów, restart i wczytanie zapisu bez użytkownika; instrukcja dla innych repo: `Docs/AgentBridge_ForAgents.md`; niesprawdzone G13 do G18) i Video Profiles użytkownika. Restart przez agenta: `bash Scripts/game.sh restart save --build ... --load <slot>` (slot testowy od użytkownika; ostatni profil BLASTER to gra użytkownika). Wcześniej **1.4.0** (2026-11-28, Agent Bridge; niesprawdzone w grze G4 i G5). Wcześniej 1.3.2 działała w 2027 (log 2026-11-20: REPL 193 referencje OK, komendy modów, `runfile` ze ścieżką absolutną). Niezacommitowane zmiany użytkownika w `ConsolePlugin.cs` i `DevConsoleComponent.cs` (stan 2026-11-20) to port na 2027: `MelonGame`, wersja 1.3.0 → 1.3.2 i nowe API gry w komendach (lista zamienników: `Docs/History/log.md`; przydaje się przy porcie innych modów). Znalezione błędy i pomysły: `Docs/BACKLOG.md`.
+**1.5.2 gotowa, ale NIEWYDANA** (stan 2026-12-18; wczytana w grze, pełny zapis i `ui scroll`; do sprawdzenia G25, G26; niezacommitowana). Wydana **1.5.0** (Nexus 2026-12-12): Agent Bridge etap 2 sprawdzony w grze przez agenta (zrzuty, UI Toolkit, wait, logi MelonLoadera, testy modów, restart i wczytanie zapisu bez użytkownika; instrukcja dla innych repo: `Docs/AgentBridge_ForAgents.md`; niesprawdzone G13 do G18) i Video Profiles użytkownika. Restart przez agenta: `bash Scripts/game.sh restart save --build ... --load <slot>` (slot testowy od użytkownika; ostatni profil BLASTER to gra użytkownika). Wcześniej **1.4.0** (2026-11-28, Agent Bridge; niesprawdzone w grze G4 i G5). Wcześniej 1.3.2 działała w 2027 (log 2026-11-20: REPL 193 referencje OK, komendy modów, `runfile` ze ścieżką absolutną). Niezacommitowane zmiany użytkownika w `ConsolePlugin.cs` i `DevConsoleComponent.cs` (stan 2026-11-20) to port na 2027: `MelonGame`, wersja 1.3.0 → 1.3.2 i nowe API gry w komendach (lista zamienników: `Docs/History/log.md`; przydaje się przy porcie innych modów). Znalezione błędy i pomysły: `Docs/BACKLOG.md`.

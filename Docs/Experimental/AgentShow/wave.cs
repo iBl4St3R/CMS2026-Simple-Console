@@ -1,4 +1,4 @@
-// wave.cs secs=6 type=Pearl final=1 : tęczowa fala kolorów przez rząd aut, na końcu kolory finalne
+// wave.cs secs=6 type=Pearl final=1 : tęczowa fala kolorów przez rząd aut, na końcu kolory finalne. Zmienia stan: lakier aut (poprzednie kolory nie wracają).
 var ids = new[] { "car_ferrarif50-deadbob777", "car_mclarenf1-deadbob777", "car_lamborghinicountach", "car_veyron", "car_delorean-deadbob777" };
 var cars = ids.Select(i => FindCar(i)).Where(c => c != null).ToArray();
 var pt = (Il2Cpp.PaintType)Enum.Parse(typeof(Il2Cpp.PaintType), Arg("type", "Metallic"));

@@ -1,4 +1,4 @@
-// paint.cs car=<id> type=Chrome r= g= b=
+// paint.cs car=<id> type=Chrome r= g= b=. Zmienia stan: lakier całego auta.
 var c = FindCar(Arg("car")); if (c == null) { Print("no car"); return; }
 var pt = (Il2Cpp.PaintType)Enum.Parse(typeof(Il2Cpp.PaintType), Arg("type", "Gloss"));
 var col = new Color(ArgFloat("r", 1f), ArgFloat("g", 1f), ArgFloat("b", 1f));

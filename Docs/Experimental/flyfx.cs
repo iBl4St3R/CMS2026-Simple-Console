@@ -1,4 +1,4 @@
-// Fly FX: przy szybkim locie (flycar) świecące wstęgi z dwóch "silników", dym i poświata. Plus detektor przeszkód (log, gdy coś zatrzyma auto).
+// Fly FX: przy szybkim locie (flycar) świecące wstęgi z dwóch "silników", dym i poświata. Plus detektor przeszkód (log, gdy coś zatrzyma auto). Zmienia stan: tylko obiekty efektów w scenie, auta nie rusza.
 // Usunięcie: obiekt "__FlyFX".
 var oldFx = GameObject.Find("__FlyFX");
 if (oldFx != null) UnityEngine.Object.Destroy(oldFx);

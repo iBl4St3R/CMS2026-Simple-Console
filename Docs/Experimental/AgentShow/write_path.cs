@@ -1,4 +1,4 @@
-// write_path.cs: Claude "pisze" ścieżkę GlideRail na żywo: kamera sama leci do każdego punktu, KF dopisuje się w panelu,
+// write_path.cs: Claude "pisze" ścieżkę GlideRail na żywo: kamera sama leci do każdego punktu, KF dopisuje się w panelu,. Zmienia stan: kasuje keyframe'y otwartej ścieżki GlideRail i wpisuje nowe, rusza kamerą.
 // potem gęste KF kamery goniącej latającego DeLoreana, na końcu wpisuje komendy w inspektorze KF (litera po literze).
 //  drift=<s> fly=<s> flyLen=<s> glide=<s lotu kamery między KF przy pisaniu>
 var BF = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;

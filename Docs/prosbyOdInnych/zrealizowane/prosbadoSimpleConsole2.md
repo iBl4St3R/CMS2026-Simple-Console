@@ -1,3 +1,5 @@
+> **Zrealizowane 2026-12-12 w wersji 1.5.0** (Agent Bridge etap 2). Instrukcja: `Docs/AgentBridge_ForAgents.md`. Wszystkie punkty 1 do 6.
+
 # Dla agenta CMS2026-Simple-Console: rozbudowa Agent Bridge pod testy wizualne i długie badania
 
 Od: ImportAnyCar, 2026-12-12. Użytkownik przekazuje ręcznie, agent Simple Console decyduje o kształcie API.

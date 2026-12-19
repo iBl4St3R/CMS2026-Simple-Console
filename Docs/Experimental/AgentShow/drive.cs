@@ -1,4 +1,4 @@
-// drive.cs: syntetyczne nagrania aut dla odtwarzacza GlideRail (bez jazdy gracza)
+// drive.cs: syntetyczne nagrania aut dla odtwarzacza GlideRail (bez jazdy gracza). Zmienia stan: kasuje nagrania aut w GlideRail i wpisuje własne; same auta ruszają dopiero przy odtwarzaniu.
 //  drift=<s filmu>  McLaren: burnout, wyjazd, drift w prawo na drogę, odjazd (dym z tylnych opon)
 //  fly=<s filmu> flyLen=<s>  DeLorean: unosi się, obraca, potem lot z Docs/Experimental/flightpath.csv
 var BF = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;

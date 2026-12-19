@@ -1,4 +1,4 @@
-// hud.cs: panel narracji agenta. mode=init|say|clear, text=..., code=... (linie rozdzielone " | ")
+// hud.cs: panel narracji agenta. mode=init|say|clear, text=..., code=... (linie rozdzielone " | "). Tylko odczyt gry; tworzy własny panel UI.
 var mode = Arg("mode", "say");
 var p = Vars.ContainsKey("hud") ? Vars["hud"] as CMS2026UITKFramework.UIPanel : null;
 if (mode == "clear") { if (p != null) p.Destroy(); Vars.Remove("hud"); Vars.Remove("hudSay"); return; }

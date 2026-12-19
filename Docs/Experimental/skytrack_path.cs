@@ -1,4 +1,4 @@
-// Sky Track (nagrana ścieżka): pierścienie stawiane na ścieżce z flightpath.csv (nagranie flyrec.cs, F3).
+// Sky Track (nagrana ścieżka): pierścienie stawiane na ścieżce z flightpath.csv (nagranie flyrec.cs, F3). Zmienia stan: tworzy w scenie pierścienie i HUD, auta nie rusza.
 // Pierwszy pierścień ok. 2,5 s po starcie nagrania (po przejściu odtwarzania z pozycji gracza), potem co ~60 m, meta przy końcu.
 // Przelot przez środek następnego pierścienia = checkpoint. Uderzenie w ramę = segmenty odpadają, +2 s kary.
 // F10 = restart wyścigu, F6 = pokaż/ukryj HUD. Usunięcie: obiekt "__SkyTrack" albo zmiana sceny.

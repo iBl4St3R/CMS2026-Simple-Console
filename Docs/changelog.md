@@ -1,3 +1,13 @@
+Version 1.5.2
+Fixed
+"save" now saves the whole game the same way the game's own autosave does. Before, the in game clock and parcels were saved in an old state, so after loading a delivery could be gone while the money was already spent. "resetscene" and "unstore" use the same full save.
+"resetscene" reloads the garage again. It saved the game but the reload itself failed with an error.
+"save" reports success only after the game confirms that saving has finished.
+Agent Bridge: save and quit does not close the game if saving failed.
+New (Agent Bridge)
+Mouse wheel in UI Toolkit: scroll over an element or until an element is in view (POST /ui/scroll). /ui/find shows when an element is out of view ("clipped").
+Compatibility
+No changes to command names, APIs or the REPL template.
 Version 1.5.1
 Fixed
 "delorian" / "summondelorian" now uses the DeLorean Time Machine shown as Version 4 in the Import Any Car window. The one already in your garage flies to you instead of a second car being spawned; if there is none, Version 4 is spawned.

@@ -1,4 +1,4 @@
-// spin.cs car= secs= lift= turns= : obrotowa platforma (korzeń car_<id>), na końcu powrót na miejsce
+// spin.cs car= secs= lift= turns= : obrotowa platforma (korzeń car_<id>), na końcu powrót na miejsce. Zmienia stan: na czas obrotu przesuwa auto i wyłącza NetworkTransform.
 var c = FindCar(Arg("car", "car_lamborghinicountach")); if (c == null) { Print("no car"); return; }
 var tr = c.GetModel().transform.parent;
 var p0 = tr.position; var r0 = tr.rotation; float secs = ArgFloat("secs", 6f), lift = ArgFloat("lift", 0.6f), turns = ArgFloat("turns", 1f);

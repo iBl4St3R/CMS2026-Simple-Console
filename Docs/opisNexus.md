@@ -6,7 +6,7 @@
 [center][color=orange][url=https://github.com/iBl4St3R/CMS2026-Simple-Console/releases][img]https://img.shields.io/badge/GitHub-Full%20Changelog-181717?style=for-the-badge&logo=github[/img][/url][/color][/center]
 
 [center]
-[color=skyblue][b]Version:[/b] 1.5.1[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
+[color=skyblue][b]Version:[/b] 1.5.2[/color] | [color=green][b]MelonLoader:[/b] v0.7.2+[/color] | [color=orange][b]Game:[/b] CMS2027[/color]
 [/center]
 
 [color=yellow][b]□ NOTICE[/b][/color]

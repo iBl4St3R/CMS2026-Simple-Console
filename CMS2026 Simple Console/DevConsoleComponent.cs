@@ -1170,7 +1170,8 @@ namespace CMS2026SimpleConsole
                         break;
 
                     case "save":
-                        PerformSave();
+                        AddLog("[Save] Saving the game...");
+                        GameSave.Start(AddLog);
                         break;
 
                     case "gamelocation":
@@ -1345,7 +1346,6 @@ namespace CMS2026SimpleConsole
                 Repl = () => _repl,
                 GetConsoleVisible = () => _renderer != null && _renderer.IsVisible,
                 SetConsoleVisible = v => _renderer?.SetVisible(v),
-                Save = PerformSave,
                 Bridge = () => _bridge,
                 BridgeAutoStart = () => _config.GetBool("agent_bridge_enabled", false) && !_config.GetBool("agent_bridge_off_on_exit", true)
             };
@@ -1499,12 +1499,20 @@ namespace CMS2026SimpleConsole
                 if (job.Kind == "command")
                 {
                     // Kilka linii = kilka komend po kolei, jak wpisane ręcznie
+                    int savesBefore = GameSave.Pending, failedBefore = GameSave.Failed;
                     foreach (string line in job.Body.Replace("\r", "").Split('\n'))
                     {
                         string l = line.Trim();
                         if (l.Length == 0 || l.StartsWith("__")) continue;   // bez wewnętrznych komend UI
                         ExecuteCommand(l);
                     }
+                    // save, resetscene: odpowiedź dopiero po potwierdzonym zapisie
+                    if (GameSave.Pending > savesBefore || GameSave.Failed > failedBefore) job.Poll = () =>
+                    {
+                        if (GameSave.Pending > savesBefore) return false;
+                        if (GameSave.Failed > failedBefore) job.Fail("The game was not saved.");
+                        return true;
+                    };
                 }
                 else AgentTools.Execute(job, _agentHost);   // eval, screenshot, ui/*, wait, test, quit (AgentTools.cs)
             }
@@ -1992,49 +2000,23 @@ namespace CMS2026SimpleConsole
         }
 
 
-        private void PerformSave()
-        {
-            try
-            {
-                // Krok 1: Stan garażu
-                var gl = UnityEngine.Object.FindObjectOfType<Il2CppCMS.SceneLoaders.GarageLoader>();
-                if (gl != null)
-                {
-                    gl.SaveState();
-                    AddLog("[Save] Garage state updated.");
-                }
-
-                // Krok 2: Profil gracza
-                var smInst = GetSaveManagerInstance();
-                if (smInst != null)
-                {
-                    smInst.GetType().GetMethod("SaveCurrentProfile")?.Invoke(smInst, null);
-                    AddLog("[Save] Game profile saved successfully.");
-                }
-                else
-                {
-                    AddLog("[Save] SaveManager not found.");
-                }
-            }
-            catch (Exception ex)
-            {
-                AddLog("[Save] ERR: " + ex.Message);
-            }
-        }
         [HideFromIl2Cpp]
         private System.Collections.IEnumerator SaveAndResetRoutine()
         {
             AddLog("[Reset] Initiating auto-save before reload...");
-            PerformSave();
-
-            // Krótkie oczekiwanie (np. 0.5 sekundy), aby operacje I/O mogły się zakończyć
-            yield return new WaitForSeconds(0.5f);
+            bool saved = false;
+            var save = GameSave.Run(AddLog, ok => saved = ok);
+            while (save.MoveNext()) yield return save.Current;
+            if (!saved) AddLog("[Reset] WARNING: the game was not saved, reloading anyway.");
 
             AddLog("Reloading garage scene...");
-            if (SceneLoader.Instance != null)
-                SceneLoader.Instance.LoadScene("Garage", default);
-            else
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            try
+            {
+                // Droga gry (ekran ładowania); zapis już zrobiony. LoadScene(nazwa, default) rzucało NullReference: token w interopie nie może być null.
+                if (SceneLoader.Instance != null) SceneLoader.Instance.StartLoadingScene(Il2Cpp.SceneType.Garage, true, false);
+                else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            catch (Exception ex) { AddLog("[Reset] ERR: " + ex.Message); }
         }
 
         private string GetAutocompleteMatch(string prefix)
@@ -2337,9 +2319,7 @@ namespace CMS2026SimpleConsole
                 var uid = csdType.GetProperty("UID").GetValue(csd)?.ToString();
                 carsRaw.GetType().GetMethod("set_Item").Invoke(carsRaw, new object[] { parkingIndex, null });
                 AddLog($"[Unstore] {carId} (UID={uid}) removed from slot {parkingIndex}");
-                GetSaveManagerInstance()?.GetType().GetMethod("SaveCurrentProfile")
-                    ?.Invoke(GetSaveManagerInstance(), null);
-                AddLog("[Unstore] Save written.");
+                GameSave.Start(AddLog);
             }
             catch (Exception ex) { AddLog("[Unstore] ERR: " + ex.Message); }
         }

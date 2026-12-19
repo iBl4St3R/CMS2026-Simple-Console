@@ -9,6 +9,8 @@
 #   game.sh mlog [since] [grep] [mod]           # log MelonLoadera (wszystkie mody) od kursora
 #   game.sh shot [plik] [k=v ...]               # zrzut ekranu (scale=0.5, x= y= w= h=, name=/text=/path= wycinek elementu UI, hideUi=1, rt=<RenderTexture>)
 #   game.sh ui panels|tree|find|click|type|key [k=v ...] [-- treść]   # UI Toolkit (panel= name= text= class= path= depth= key= ...)
+#   game.sh ui scroll <selektor|x= y=> [dy=3] [dx=0] [steps=1]   # kółko myszy nad elementem (dy dodatnie = w dół); moved=0 = nic się nie przewinęło
+#   game.sh ui scroll to <selektor>             # przewijaj, aż element będzie widoczny
 #   game.sh wait k=v ... [-- '<wyrażenie C#>']  # czekanie: scene= inGame=1 log= melon= frames= seconds= gameTime=HH:MM gameDay=N timeout=S
 #   game.sh tests | test [mod] [name]           # testy zarejestrowane przez mody (ConsoleAPI.RegisterTest)
 #   game.sh cam save|restore|delete <nazwa> | cam list   # ujęcie gracza (pozycja + pochylenie i obrót kamery), plik agent_cams.txt
@@ -128,7 +130,9 @@ case "$CMD" in
     if game_running; then
       need_token
       save=0; [ "${POS[0]:-}" = "save" ] && save=1
-      QARGS=("save=$save"); emit "$(req POST /quit 40)" >/dev/null || true
+      QARGS=("save=$save"); resp="$(req POST /quit 40)"
+      # Nieudany zapis: gra zostaje otwarta, nic nie ginie
+      case "$resp" in *'"quitting":false'*) emit "$resp"; exit 1 ;; esac
       for i in $(seq 1 60); do game_running || break; sleep 2; done
       if game_running; then echo '{"ok":false,"error":"Game did not exit in 120 s."}'; exit 1; fi
     fi
@@ -160,12 +164,13 @@ case "$CMD" in
     [ -n "$OUT" ] && QARGS+=("out=$OUT")
     emit "$(req GET /screenshot 45)" ;;
   ui)
-    sub="${1:?panels|tree|find|click|type|key}"; shift
+    sub="${1:?panels|tree|find|click|scroll|type|key}"; shift
     split_args "$@"
+    [ "$sub" = "scroll" ] && [ "${POS[0]:-}" = "to" ] && QARGS+=("to=1")
     case "$sub" in
       panels|tree|find) emit "$(req GET "/ui/$sub" 40)" ;;
-      click|type|key)   emit "$(req POST "/ui/$sub" 40 --data-binary "$BODY")" ;;
-      *) echo "usage: game.sh ui panels|tree|find|click|type|key [k=v ...] [-- body]"; exit 1 ;;
+      click|scroll|type|key) emit "$(req POST "/ui/$sub" 40 --data-binary "$BODY")" ;;
+      *) echo "usage: game.sh ui panels|tree|find|click|scroll [to]|type|key [k=v ...] [-- body]"; exit 1 ;;
     esac ;;
   wait)
     split_args "$@"
@@ -192,5 +197,5 @@ case "$CMD" in
   quit)
     save=0; [ "${1:-}" = "save" ] && save=1
     QARGS=("save=$save"); emit "$(req POST /quit 40 --data-binary "")" ;;
-  *) sed -n '2,20p' "$0"; exit 1 ;;
+  *) sed -n '2,28p' "$0"; exit 1 ;;
 esac

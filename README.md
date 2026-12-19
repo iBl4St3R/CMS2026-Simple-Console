@@ -1,6 +1,6 @@
 # CMS 2026 Simple Console
 **Enhancing navigation, debugging, and mod interoperability for Car Mechanic Simulator 2026**
-![version](https://img.shields.io/badge/version-1.5.1-blue)
+![version](https://img.shields.io/badge/version-1.5.2-blue)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.2-green)
 ---
 
@@ -60,6 +60,7 @@ Agent Bridge lets an AI coding agent (for example Claude Code) running on your P
 | `GET /screenshot` | PNG of the game view: `scale`, crop `x,y,w,h` or a UI element, `hideUi=1`, `rt=<RenderTexture>` (1.5.0) |
 | `GET /ui/panels`, `/ui/tree`, `/ui/find` | UI Toolkit elements with text, position, visibility and text overflow (1.5.0) |
 | `POST /ui/click`, `/ui/type`, `/ui/key` | Click, type and press keys in UI Toolkit like a player (1.5.0) |
+| `POST /ui/scroll` | Turn the mouse wheel over an element, or scroll until an element is in view (`to=1`) (1.5.2) |
 | `POST /wait` | Wait until the game is ready, a scene, a log line of any mod, game time, frames or a C# expression (1.5.0) |
 | `GET /tests`, `POST /test` | Run self tests that mods registered with `ConsoleAPI.RegisterTest` (1.5.0) |
 | `GET /ugui/find`, `POST /ugui/click` | Find texts and click buttons in game menus and windows (UGUI) like a player (1.5.0) |

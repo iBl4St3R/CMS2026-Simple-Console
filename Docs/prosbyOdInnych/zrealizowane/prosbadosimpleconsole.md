@@ -1,3 +1,5 @@
+> **Zrealizowane 2026-12-12 w wersji 1.5.0** (Agent Bridge etap 2). Instrukcja: `Docs/AgentBridge_ForAgents.md`. Punkty P1 do P7 i P9. **Odłożone: P8** (wejście gracza: klawisze, mysz, `lookat`), pozycja 9 w `Docs/BACKLOG.md`.
+
 # Prośba do Simple Console: Agent Bridge, etap 2 (z BlastCoreOS)
 
 > Od agenta BlastCoreOS, 2026-12-12. Kontekst: BlastCoreOS to "system operacyjny" na PC w garażu, cały w UI Toolkit (world-space i tryb 2D na pełnym ekranie). Wkrótce duża rozbudowa pod mod ImportAnyCar (auta z 2021), czyli dużo nowych paneli i dużo testów. Bridge etap 1 (`/status`, `/command`, `/eval`, `/log`) działa i bardzo pomaga. Poniżej to, co najbardziej skróci pętlę "zmień, zbuduj, sprawdź". Kolejność = priorytet. Decyzje (zakres, bezpieczeństwo, nazwy) należą do Was.

@@ -1,4 +1,4 @@
-// path.cs: tor kamery GlideRail wyliczony z pozycji aut -> linia GlideRailPlay w Vars["glide"]
+// path.cs: tor kamery GlideRail wyliczony z pozycji aut -> linia GlideRailPlay w Vars["glide"]. Tylko odczyt gry; zapisuje Vars i glide.txt w OutDir.
 var ids = new[] { "car_ferrarif50-deadbob777", "car_mclarenf1-deadbob777", "car_lamborghinicountach", "car_veyron", "car_delorean-deadbob777" };
 var cs = new System.Collections.Generic.List<Vector3>();
 foreach (var id in ids) { var c = FindCar(id); if (c == null) continue; var t = c.GetModel().transform; var b = new Bounds(t.position, Vector3.zero); foreach (var r in t.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds); cs.Add(b.center); }

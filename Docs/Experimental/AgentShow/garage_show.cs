@@ -1,4 +1,4 @@
-// garage_show.cs: DeLorean wlatuje prawą bramą garażu, parkuje bokiem (lewe drzwi do gracza) przed środkową bramą, fioletowe światła.
+// garage_show.cs: DeLorean wlatuje prawą bramą garażu, parkuje bokiem (lewe drzwi do gracza) przed środkową bramą, fioletowe światła. Zmienia stan: przesuwa auto, zmienia jego światła, potem uruchamia flycar.cs.
 // Gdy gracz wsiądzie: autopilot wyprowadza auto lewą bramą w górę i oddaje lot flycar.cs (Docs/Experimental/flycar.cs, sam przejmuje lot bez grawitacji).
 // Bramy w garażu (raycast 2026-12-12): ściana z ≈ 10, lewa x ≈ -12, środkowa x ≈ -6, prawa x ≈ 0; podłoga y = 0, sufit 6,1.
 // Stop: usuń obiekt "__GarageShow".

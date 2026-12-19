@@ -18,7 +18,7 @@ namespace CMS2026SimpleConsole
     /// wait, testy modów, quit) i dodatkowe pola /status. Wołane z DevConsoleComponent.RunAgentJob.
     /// Opis: Docs/Design/agentBridge.md.
     /// </summary>
-    internal static class AgentTools
+    internal static partial class AgentTools
     {
         /// <summary>Dostęp do konsoli bez interfejsu na typie wstrzykniętym do IL2CPP.</summary>
         internal sealed class Host
@@ -27,7 +27,6 @@ namespace CMS2026SimpleConsole
             public Func<ReplEvaluator> Repl;
             public Func<bool> GetConsoleVisible;
             public Action<bool> SetConsoleVisible;
-            public Action Save;
             public Func<AgentBridge> Bridge;
             public Func<bool> BridgeAutoStart;
         }
@@ -62,6 +61,7 @@ namespace CMS2026SimpleConsole
                 case "ui/tree": UiTree(job); break;
                 case "ui/find": UiFind(job); break;
                 case "ui/click": UiClick(job); break;
+                case "ui/scroll": UiScroll(job); break;
                 case "ui/type": UiType(job); break;
                 case "ui/key": UiKey(job); break;
                 case "wait": Wait(job, host); break;
@@ -412,7 +412,7 @@ namespace CMS2026SimpleConsole
             foreach (var r in list.Take(max))
             {
                 if (n++ > 0) sb.Append(',');
-                sb.Append(NodeJson(r, 0, 0, IsShown(r.Element)));
+                sb.Append(NodeJson(r, 0, 0, IsShown(r.Element), true));
             }
             sb.Append(']');
             job.Field("matches", sb.ToString());
@@ -584,7 +584,7 @@ namespace CMS2026SimpleConsole
             return null;
         }
 
-        private static string NodeJson(UiRef r, int unused1, int unused2, bool shown)
+        private static string NodeJson(UiRef r, int unused1, int unused2, bool shown, bool withClipped = false)
         {
             var el = r.Element;
             var sb = new StringBuilder();
@@ -608,6 +608,8 @@ namespace CMS2026SimpleConsole
             sb.Append(",\"shown\":").Append(shown || IsShown(el) ? "true" : "false");
             sb.Append(",\"enabled\":").Append(el.enabledInHierarchy ? "true" : "false");
             sb.Append(",\"childCount\":").Append(el.childCount);
+            string clipped = withClipped && shown ? Clipped(el) : null;
+            if (clipped != null) sb.Append(",\"clipped\":").Append(AgentBridge.JsonStr(clipped));
             string of = Overflow(el);
             if (of != null) sb.Append(",\"overflow\":").Append(AgentBridge.JsonStr(of));
             sb.Append('}');
@@ -641,7 +643,7 @@ namespace CMS2026SimpleConsole
             var el = r.Element;
             bool shown = IsShown(el);
             bool force = job.QBool("force", false);
-            job.Field("element", NodeJson(r, 0, 0, shown));
+            job.Field("element", NodeJson(r, 0, 0, shown, true));
             if (!shown && !force) { job.Fail("Element is not visible (use force=1 to click anyway)."); return; }
             if (!el.enabledInHierarchy && !force) { job.Fail("Element is disabled."); return; }
 
@@ -1039,13 +1041,13 @@ namespace CMS2026SimpleConsole
             if (save)
             {
                 if (Tm() == null) { job.Fail("Not in game: nothing to save (use /quit without save=1)."); return; }
-                host.Save();
             }
-            var sw = Stopwatch.StartNew();
-            float waitS = save ? Mathf.Clamp(job.QFloat("saveWait", 2f), 0.5f, 20f) : 0f;
+            bool saveDone = !save, saveOk = !save;
+            if (save) GameSave.Start(host.Log, ok => { saveOk = ok; saveDone = true; });
             job.Poll = () =>
             {
-                if (sw.Elapsed.TotalSeconds < waitS) return false;
+                if (!saveDone) return false;
+                if (!saveOk) { job.Field("quitting", "false"); job.Field("saved", "false"); job.Fail("The game was not saved, so it was not closed."); return true; }
                 job.Field("quitting", "true");
                 job.Field("saved", save ? "true" : "false");
                 job.Field("bridgeOnNextStart", host.BridgeAutoStart() ? "true" : "false");
@@ -1104,6 +1106,9 @@ namespace CMS2026SimpleConsole
 
         /// <summary>W grze, scena dokończona ("Scene loading done") i brak ekranu ładowania.</summary>
         internal static bool IsReady() => _loadDone && Tm() != null && !IsLoading();
+
+        /// <summary>Jest rozgrywka (TimeManager) i nie trwa ładowanie sceny.</summary>
+        internal static bool IsInGame() => Tm() != null && !IsLoading();
 
         internal static float ReadyForS() => IsReady() && _loadDoneAt >= 0 ? Time.realtimeSinceStartup - _loadDoneAt : -1f;
 

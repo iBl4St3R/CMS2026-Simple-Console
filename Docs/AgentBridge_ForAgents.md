@@ -38,7 +38,7 @@ Flagi na początku: `--text` (czytelnie: output, `ERROR:`, `EXCEPTION:`, `MELON:
 | Log konsoli | `game.sh log [since]` (domyślnie ostatnie 50) |
 | **Log MelonLoadera (wszystkie mody)** | `game.sh mlog [since] [regex] [mod]`, np. `game.sh --lines mlog -200 'IAC:PARTS'` |
 | **Zrzut ekranu** | `game.sh shot [plik] [scale=0.5] [x= y= w= h=] [name=…/text=…/path=… pad=8] [hideUi=1] [hideConsole=0] [rt=<RenderTexture>] [--out <folder>]` |
-| **UI Toolkit** | `game.sh ui panels`, `ui tree [panel=] [root=] [depth=]`, `ui find text=Sell`, `ui click name=…`, `ui type name=… -- "tekst"`, `ui key key=Enter` |
+| **UI Toolkit** | `game.sh ui panels`, `ui tree [panel=] [root=] [depth=]`, `ui find text=Sell`, `ui click name=…`, `ui scroll text=… dy=5`, `ui scroll to text=…` (1.5.2), `ui type name=… -- "tekst"`, `ui key key=Enter` |
 | **Czekanie** | `game.sh wait ready=1 timeout=60`, `game.sh wait 'melon=\[BlastCoreOS:BANK\].*rate paid' timeout=60`, `game.sh wait timeout=20 -- 'FindCar("car_x") != null'` |
 | **Testy modów** | `game.sh tests`, `game.sh test BlastCoreOS [nazwa]` |
 | **Wyjście z gry** | `game.sh quit [save]` |
@@ -54,6 +54,8 @@ Każda odpowiedź `/command`, `/eval` i reszty zadań w grze ma pola:
 ## 3. Skrypty REPL: nowe pomocniki (bez prefiksu, w każdym skrypcie)
 
 Szablon ma od 1.5.0 `using static CMS2026SimpleConsole.AgentRepl;`. Zasady pisania skryptów: `C:/Users/usmat/source/repos/CMS2026-Simple-Console/REPL_CONTEXT.md`.
+
+**Zanim napiszesz sondę**, sprawdź, czy ktoś już tego nie zbadał: `bash C:/Users/usmat/source/repos/_AgentHub/scripts/find.sh <słowa>` (skrypty i notatki ze wszystkich repo). Cudzy skrypt przeczytaj przed uruchomieniem.
 
 | Pomocnik | Co robi |
 |---|---|
@@ -111,6 +113,9 @@ Kontrola kompilacji poza grą: `bash C:/Users/usmat/source/repos/CMS2026-Simple-
 - `ui find` po `name=` (dokładnie), `text=` (fragment; `exact=1`), `class=`, `type=` (np. `Button`), `panel=`, `path=`.
 - Węzeł: `path` (np. `UITK_Panel_X/0/3/1`, stabilna w obrębie klatki, do `path=`), `type`, `name`, `classes`, `text` (Label/Button/TextField), `rect` (współrzędne panelu), `shown` (widoczny łącznie z przodkami: `display`, `visible`, `opacity`, rozmiar), `enabled`, `childCount`, **`overflow`**: `elided` (tekst ucięty wielokropkiem), `x` (tekst szerszy niż pole), `y` (zawijany tekst wyższy niż pole), `parent` (element wychodzi poza rodzica).
 - `ui click <selektor> [nth=0] [button=right] [double=1] [dx= dy=] [frames=2] [force=1] [mode=submit]`: **jak gracz**: PointerDown/PointerUp w środku elementu przez `panel.visualTree.SendEvent`, więc trafia ten element, który jest na wierzchu (zakryty przycisk nie dostanie kliku). Dopasowania widoczne mają pierwszeństwo przed ukrytymi. Niewidoczny albo wyłączony = błąd (`force=1` mimo to). `mode=submit` = `NavigationSubmitEvent` prosto do elementu. Po kliku czeka `frames` klatek, więc logi i wyjątki z handlera są w tej samej odpowiedzi.
+- `ui scroll <selektor> [dy=3] [dx=0] [steps=1]` (1.5.2; też `x= y=` w jednostkach panelu zamiast selektora): **kółko myszy jak gracz**: `WheelEvent` przez panel w środku widocznej części elementu. `dy` w jednostkach `WheelEvent.delta.y`, dodatnie = w dół; `steps` = ile zdarzeń, jedno na klatkę. Odpowiedź: `moved` (o ile pikseli panelu zjechała treść, `movedX` w poziomie), `hit` (co było pod kółkiem), `element` po przewinięciu. **`moved:0` + `note` = nic się nie przewinęło** (koniec treści albo nic tu nie słucha kółka).
+- `ui scroll to <selektor> [steps=80]` (1.5.2): przewija w pionie, aż cały element jest widoczny (wyższy od widoku: górna krawędź do góry). Odpowiedź: `visible`, `moved`, `steps`, `element`. Nie da się go pokazać = błąd (kod wyjścia 1). Działa z oknami, które same słuchają `WheelEvent` (BlastCoreOS); okno konsoli czyta kółko z `Input`, więc go nie przewiniesz.
+- **`clipped`** w `ui find` i `ui click` (1.5.2): `full` = element jest w drzewie, ale cały poza widokiem (najpierw `ui scroll to`, bo klik trafi w coś innego), `partial` = widać część; brak pola = cały widoczny.
 - `ui type <selektor> -- "tekst"` (albo `value=`): fokus i `value` pola TextField (też TextField w środku kontenera); `append=1`, `submit=1` (Enter po wpisaniu). Bez selektora: element z fokusem.
 - `ui key key=Enter|Escape|Tab|Space|Backspace|Up|Down|Left|Right|A..Z|F1.. [shift=1 ctrl=1 alt=1] [selektor]`: KeyDown/KeyUp do elementu albo do fokusu.
 - Pułapka IL2CPP w Twoich skryptach testowych: delegat `add_clicked` z lambdy skryptu może zostać zebrany przez GC (`Object was garbage collected in IL2CPP domain`); trzymaj referencję albo testuj na prawdziwych panelach moda.
@@ -129,7 +134,7 @@ Wymaga: w Config "Turn Agent Bridge off when the game closes" = OFF (`agent_brid
 bash game.sh restart save --build 'dotnet build "C:/Users/usmat/source/repos/<repo>/<proj>.csproj" -nologo -v q' --load 0
 ```
 
-Kolejno: `/quit?save=1` (zapis jak komenda `save`, ok. 2 s na zapis, odpowiedź, potem `Application.Quit`), czekanie na koniec procesu, budowanie (Twoja komenda; błąd = gra nie startuje), `launch` (`steam://rungameid/4307740`; start przez Steam działa z MelonLoaderem, sprawdzone), `waitgame`, `load`. Cały cykl w testach: ok. 50 s.
+Kolejno: `/quit?save=1` (pełny zapis jak komenda `save`, czeka na potwierdzenie gry, odpowiedź, potem `Application.Quit`; od 1.5.2 **nieudany zapis = gra się nie zamyka**, `"quitting":false` i kod wyjścia 1), czekanie na koniec procesu, budowanie (Twoja komenda; błąd = gra nie startuje), `launch` (`steam://rungameid/4307740`; start przez Steam działa z MelonLoaderem, sprawdzone), `waitgame`, `load`. Cały cykl w testach: ok. 50 s.
 
 - `game.sh load <slot>`: slot od 0 w kolejności z listy Singleplayer (sprawdzone na slocie 0); `load <nazwa>` po napisie przycisku (best effort). Kroki w logu (`[AGENT] load: …`). Kończy się, gdy `ready`. **Nie wczytuj zapisu użytkownika bez zgody: zapytaj, który slot jest testowy.**
 - `agent_autoload_slot = N` w cfg (domyślnie -1 = wyłączone): po każdym starcie gry z włączonym Bridge konsola sama wczytuje slot N.
@@ -169,6 +174,7 @@ Refleksja: `GetMethod("RegisterTest", new[] { typeof(string), typeof(string), ty
 
 - **Brak wejścia gracza w świecie** (klawisz E, ruch, mysz w 3D, `lookat`): w backlogu konsoli. Menu pauzy zamkniesz `ugui click text=Continue`; dokowanie do PC przez E na razie przez metody gry w REPL albo użytkownika.
 - `/ui` widzi tylko UI Toolkit z `UIDocument` (panele frameworka też: `UITK_Panel_<tytuł>`); menu i okna gry są w UGUI: `/ugui`.
+- **`save` od 1.5.2** zapisuje wszystko jak autozapis gry (też zegar, paczki, listy zakupów), a odpowiedź przychodzi dopiero po zapisie. Starsze wersje zapisywały garaż i profil ze **starym zegarem i paczkami**.
 - **Jedno żądanie naraz**, także `/wait`: w trakcie czekania inne żądania stoją w kolejce. Niczego nie odpalaj równolegle.
 - Przebudowa moda = restart gry (IL2CPP). `rebuiltSinceStart:true` w status mówi, że wczytany DLL jest stary.
 - `overflow` w drzewie UI sprawdzony tylko na sztucznym panelu (bez czcionki); na prawdziwych panelach traktuj jako wskazówkę.
@@ -203,4 +209,4 @@ W `.claude/settings.json` swojego repo można zezwolić bez pytania: `"Bash(bash
 | ImportAnyCar 3: sesja, daty DLL, grafika | zrobione |
 | ImportAnyCar 6: `FindCar`, `SaveTex`, `MatInfo`, `cam save/restore` | zrobione |
 | Klik w UGUI (menu i okna gry) | zrobione (`/ugui/find`, `/ugui/click`) |
-| Panele frameworka po tytule i właścicielu | zadanie dla frameworka: `Docs/zadaniedlaFrameworka.md` |
+| Panele frameworka po tytule i właścicielu | framework 0.4.2 ma już rejestr (`FrameworkAPI.GetPanelInfos()`, `ui_list`); odczyt w `/ui` po stronie konsoli jeszcze **niezrobiony** (backlog konsoli, pkt 11) |

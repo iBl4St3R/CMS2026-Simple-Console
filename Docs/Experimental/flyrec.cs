@@ -1,4 +1,4 @@
-// Fly Recorder: F3 = start/stop nagrywania lotu auta, F4 = odtworzenie nagrania (start/stop).
+// Fly Recorder: F3 = start/stop nagrywania lotu auta, F4 = odtworzenie nagrania (start/stop). Zmienia stan: F3 nadpisuje flightpath.csv, F4 steruje fizyką auta.
 // Nagranie: pozycja + obrót Rigidbody auta co krok fizyki, zapis do flightpath.csv obok tego skryptu.
 // Odtwarzanie: auto płynnie przechodzi z bieżącej pozycji na początek nagrania (2 s) i leci po ścieżce;
 // sterowanie przez prędkość (Rigidbody zostaje dynamiczny, więc kamera, efekty i Sky Track działają jak przy locie).

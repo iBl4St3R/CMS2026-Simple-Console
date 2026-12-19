@@ -1,4 +1,4 @@
-// Spinner mode v6 (2026-12-12): CapsLock (albo F9) w aucie = lot włącz/wyłącz; nisko nad ziemią przy opadaniu auto samo wraca do jazdy.
+// Spinner mode v6 (2026-12-12): CapsLock (albo F9) w aucie = lot włącz/wyłącz; nisko nad ziemią przy opadaniu auto samo wraca do jazdy. Zmienia stan: fizyka auta w locie, wyłącza niewidzialne ściany mapy do przeładowania sceny.
 // W locie: W/S przód/tył, A/D skręt, Space w górę, LeftCtrl w dół, LeftShift turbo. W zwykłej jeździe Space (ręczny) i Shift (turbo) działają jak w grze. Smugi z dysz Time Machine (albo z tyłu auta).
 // Dym odrzutu w dół spod kół i niebieska poświata przy starcie i zawisie (sci-fi). Pauza przy odtwarzaniu (marker "__FlyReplay", flyrec.cs, garage_show.cs).
 // Fizyka w kroku FixedUpdate, obrót przez angularVelocity (interpolacja Rigidbody zostaje gładka).

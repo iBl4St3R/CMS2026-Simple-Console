@@ -1,3 +1,4 @@
+// glide_off.cs: wyłącza odtwarzanie GlideRail, chowa panel i tor. Zmienia stan: zatrzymuje film i kasuje nagrania aut w GlideRail.
 var BF = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 var melon = MelonLoader.MelonMod.RegisteredMelons.First(m => m.Info.Name == "GlideRail");
 var sess = (GlideRail.GlideRailSession)melon.GetType().GetField("_session", BF).GetValue(melon); var st = sess.GetType();

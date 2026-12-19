@@ -1,4 +1,4 @@
-// cine.cs mode=play|close : GlideRail Cinematic (sesja moda przez refleksję); path z Vars["glide"] po GlideRailPlay
+// cine.cs mode=play|close : GlideRail Cinematic (sesja moda przez refleksję); path z Vars["glide"] po GlideRailPlay. Zmienia stan: odtwarza film GlideRail (kamera, auta, komendy z keyframe'ów).
 var melon = MelonLoader.MelonMod.RegisteredMelons.FirstOrDefault(m => m.Info.Name == "GlideRail");
 if (melon == null) { Print("GlideRail not loaded"); return; }
 var sess = melon.GetType().GetField("_session", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(melon);

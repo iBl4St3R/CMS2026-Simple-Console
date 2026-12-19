@@ -8,7 +8,7 @@ using System.Runtime.Loader;
 using UnityEngine;
 
 [assembly: MelonInfo(typeof(CMS2026SimpleConsole.ConsolePlugin),
-    "CMS2027 Simple  Console", "1.5.1", "Blaster")]
+    "CMS2027 Simple  Console", "1.5.2", "Blaster")]
 [assembly: MelonGame("Red Dot Games", "Car Mechanic Simulator 2027 Demo")]
 [assembly: MelonGame("Red Dot Games", "Car Mechanic Simulator 2027")]
 
@@ -16,7 +16,7 @@ namespace CMS2026SimpleConsole
 {
     public class ConsolePlugin : MelonMod
     {
-        public const string Version = "1.5.1";
+        public const string Version = "1.5.2";
 
         public static string ModDir { get; private set; }
         public static MelonLogger.Instance Log => Melon<ConsolePlugin>.Logger;

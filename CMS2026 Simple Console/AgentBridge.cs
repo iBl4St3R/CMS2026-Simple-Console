@@ -31,7 +31,7 @@ namespace CMS2026SimpleConsole
         public static readonly string[] Endpoints =
         {
             "GET /status", "GET /log", "GET /melonlog", "POST /command", "POST /eval",
-            "GET /screenshot", "GET /ui/panels", "GET /ui/tree", "GET /ui/find", "POST /ui/click", "POST /ui/type", "POST /ui/key",
+            "GET /screenshot", "GET /ui/panels", "GET /ui/tree", "GET /ui/find", "POST /ui/click", "POST /ui/scroll", "POST /ui/type", "POST /ui/key",
             "POST /wait", "GET /tests", "POST /test", "POST /quit", "POST /load", "GET /cam", "POST /cam", "GET /ugui/find", "POST /ugui/click"
         };
 
@@ -502,6 +502,7 @@ namespace CMS2026SimpleConsole
                 case "/command":
                 case "/eval":
                 case "/ui/click":
+                case "/ui/scroll":
                 case "/ui/type":
                 case "/ui/key":
                 case "/wait":

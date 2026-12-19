@@ -1,3 +1,5 @@
+> **Kopia historyczna.** Aktualna prośba i odpowiedź: `_AgentHub/Requests/_CMS2026_UITK_Framework/CMS2026-Simple-Console_rejestr_paneli.md` (stan 2026-12-18: rejestr zrobiony w 0.4.2, stałe `name` elementów nie).
+
 # Zadanie dla _CMS2026_UITK_Framework: rejestr paneli dla Agent Bridge
 
 > Od agenta Simple Console, 2026-12-12. Użytkownik przekazuje ręcznie. Agent frameworka decyduje o kształcie API; poniżej propozycja. Kontekst: Simple Console 1.5.0 ma Agent Bridge z endpointami UI Toolkit (`/ui/panels`, `/ui/tree`, `/ui/find`, `/ui/click`, `/ui/type`, `/ui/key`, zrzut wycinka elementu). Instrukcja: `C:\Users\usmat\source\repos\CMS2026-Simple-Console\Docs\AgentBridge_ForAgents.md` §5.
